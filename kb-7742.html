@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.1 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.2 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -232,6 +232,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
   .wbbanner{font-size:14px;flex-wrap:wrap}
 }
 
+.pfocus{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 8px 8px;padding:8px 10px;background:#fff4dc;border:1px solid #f59e0b;border-radius:8px;font-size:13.5px;color:#14243a}
+.pfocus button{border:0;background:#b45309;color:#fff;border-radius:7px;padding:6px 10px;font-weight:700;cursor:pointer;font-size:13px}
+.pallrow{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:11.5px;color:var(--muted)}
+.pall{border:1px solid var(--navy);background:var(--panel);color:var(--navy);border-radius:7px;padding:6px 10px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.pall.on{background:#f59e0b;border-color:#f59e0b;color:#fff}
+.chip.dim{opacity:.28}
+.chip .cpush{font-size:10.5px;font-weight:700;color:#b45309}
+.rules{line-height:1.6}
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
 #lock.show{display:flex}
@@ -334,7 +342,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.1";
+const VERSION = "v2.2";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -947,7 +955,7 @@ var WB_HIST = [], WB_FUT = [];
 var wbJustDragged = 0;
 
 function wbDefault(){
-  return {v:1, cap:5.5, weeks:6, startMon:null, seq:1, pieces:[], custom:[], dayCap:{},
+  return {v:1, cap:5.5, capLinked:true, weeks:6, startMon:null, seq:1, pieces:[], custom:[], dayCap:{},
     blocked:{"2026-12-25":1,"2026-12-28":1,"2026-12-29":1,"2026-12-30":1,"2026-12-31":1,"2027-01-01":1}};
 }
 function wbLoad(){
@@ -982,8 +990,11 @@ function wbToday(){ return dIso(new Date()); }
 function r2(x){ return Math.round(x*100)/100; }
 function fh(x){ return String(r2(x)); }
 
-/* ---------- capacity ---------- */
-function baseCap(s){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : WB.cap; }
+/* ---------- capacity ----------
+   By default the War Board uses the Kanban's planning day (its 30-day average x Load %),
+   so both tabs agree. Options can switch to a fixed number. */
+function wbCap(){ return WB.capLinked === false ? WB.cap : Math.max(1, r2(hpd())); }
+function baseCap(s){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : wbCap(); }
 function dayCap(s){ return WB.blocked[s] ? 0 : baseCap(s); }
 
 /* ---------- work packages, from the Kanban ---------- */
@@ -1034,7 +1045,7 @@ function spread(p){
     guard++;
     if(dWk(d)){
       var c = dayCap(d), clash = false;
-      if(c <= 0 && p.status === "locked" && WB.blocked[d]){ c = baseCap(d) || WB.cap; clash = true; }
+      if(c <= 0 && p.status === "locked" && WB.blocked[d]){ c = baseCap(d) || wbCap(); clash = true; }
       if(c > 0){ var t = Math.min(c, left); segs.push({d:d, h:t, clash:clash}); left -= t; }
     }
     d = dAdd(d, 1);
@@ -1048,8 +1059,9 @@ function spread(p){
    going over. Manual: every piece spreads on its own and overlaps show as overbooked. */
 function wbAllocate(pieces){
   var auto = WB.auto !== false, used = {};
+  function fixed(p){ return p.status === "locked" || p.status === "confirmed"; }
   var order = pieces.slice().sort(function(a, b){
-    var la = a.status === "locked" ? 0 : 1, lb = b.status === "locked" ? 0 : 1;
+    var la = fixed(a) ? 0 : 1, lb = fixed(b) ? 0 : 1;
     if(la !== lb) return la - lb;
     if(a.start !== b.start) return a.start < b.start ? -1 : 1;
     return a.id - b.id;
@@ -1060,10 +1072,11 @@ function wbAllocate(pieces){
       guard++;
       if(dWk(d)){
         var c = dayCap(d), clash = false;
-        if(c <= 0 && p.status === "locked" && WB.blocked[d]){ c = baseCap(d) || WB.cap; clash = true; }
-        var free = (auto && p.status !== "locked") ? Math.max(0, c - (used[d] || 0)) : c;
+        if(c <= 0 && fixed(p) && WB.blocked[d]){ c = baseCap(d) || wbCap(); clash = true; }
+        var free = (auto && !fixed(p)) ? Math.max(0, c - (used[d] || 0)) : c;
         if(free > 0.004){
           var t = Math.min(free, left);
+          if(left - t > 0.004 && left - t < 0.25) t = left;   /* finish a <15-min tail today instead of a sliver card */
           segs.push({d:d, h:t, clash:clash});
           used[d] = (used[d] || 0) + t; left -= t;
         }
@@ -1080,10 +1093,16 @@ function wbCompute(){
   list.forEach(function(x){ pk[x.key] = x; });
   var days = {}, placed = {}, live = [];
   WB.pieces.forEach(function(p){
-    var P = pk[p.pkg];
-    p._gone = !P;
-    if(P){ p.lbl = P.stage; p.job = P.job; p.short = P.short; p.kind = P.kind; }
-    placed[p.pkg] = (placed[p.pkg] || 0) + p.hours;
+    if(p.parts){
+      /* a bundle: its hours count against each stage it was made from */
+      p._gone = !p.parts.some(function(x){ return pk[x.pkg]; });
+      p.parts.forEach(function(x){ placed[x.pkg] = (placed[x.pkg] || 0) + p.hours * x.f; });
+    } else {
+      var P = pk[p.pkg];
+      p._gone = !P;
+      if(P){ p.lbl = P.stage; p.job = P.job; p.short = P.short; p.kind = P.kind; }
+      placed[p.pkg] = (placed[p.pkg] || 0) + p.hours;
+    }
     if(p._gone){ p._segs = []; p._end = p.start; } else live.push(p);
   });
   wbAllocate(live);
@@ -1116,7 +1135,20 @@ function wbFindPiece(id){ for(var i = 0; i < WB.pieces.length; i++) if(WB.pieces
 function wbPlace(sel, day){
   var C = wbCompute();
   wbCommit(function(){
-    if(sel.type === "pkg"){
+    if(sel.type === "group"){
+      var items = sel.keys.map(function(k){ return C.pk[k]; }).filter(function(P){ return P && P.unsched > 0.01; });
+      if(!items.length){ toast("Nothing left to place"); return false; }
+      var tot = items.reduce(function(a, P){ return a + P.unsched; }, 0);
+      var kinds = {}; items.forEach(function(P){ kinds[P.kind] = 1; });
+      var kind = kinds.install && !kinds.shop ? "install" : kinds.meeting && !kinds.shop && !kinds.install ? "meeting" : "shop";
+      var jobs = {}; items.forEach(function(P){ jobs[P.short] = 1; });
+      var id = WB.seq++;
+      WB.pieces.push({id:id, pkg:"b:" + id, hours:r2(tot), start:day, status:"tentative", helper:null,
+        parts:items.map(function(P){ return {pkg:P.key, stage:P.stage, f:P.unsched / tot}; }),
+        lbl:(kind === "install" ? "Install" : kind === "meeting" ? "Meetings" : "Shop") + " \u00b7 " + items.length + " stage" + (items.length === 1 ? "" : "s"),
+        job:Object.keys(jobs).length === 1 ? items[0].job : "Several jobs", short:Object.keys(jobs).length === 1 ? items[0].short : "Several jobs", kind:kind});
+      toast(sel.label + " (" + fh(tot) + "h) \u2192 " + dShort(day));
+    } else if(sel.type === "pkg"){
       var P = C.pk[sel.key];
       if(!P){ toast("That package is gone"); return false; }
       if(P.unsched <= 0.01){ toast("Already fully on the board"); return false; }
@@ -1137,8 +1169,8 @@ function wbPlace(sel, day){
   /* if auto-fill carried it past the day you picked, that's where it now lives, so a
      later lock or move starts from where you can see it */
   wbCompute();
-  var moved = sel.type === "pkg" ? WB.pieces[WB.pieces.length-1] : wbFindPiece(sel.id);
-  if(moved && moved._bumped && moved._segs.length){
+  var moved = sel.type === "piece" ? wbFindPiece(sel.id) : WB.pieces[WB.pieces.length-1];
+  if(moved && moved._bumped && moved._segs.length && moved.status === "tentative"){
     toast(moved.short + " " + moved.lbl + ": " + dShort(day) + " was full, so it starts " + dShort(moved._segs[0].d));
     moved.start = moved._segs[0].d; wbSave();
   }
@@ -1158,7 +1190,7 @@ function wbToggleBlock(day){
 var LOCK_SVG = '<svg class="lk" viewBox="0 0 10 12"><rect x="1" y="5" width="8" height="7" rx="1.2" fill="currentColor"/><path d="M3 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
 
 function wbOverDays(C){
-  return Object.keys(C.days).filter(function(d){ return C.days[d].used > dayCap(d) + 0.01 || C.days[d].segs.some(function(s){ return s.clash; }); }).sort();
+  return Object.keys(C.days).filter(function(d){ return C.days[d].used > dayCap(d) + 0.26 || C.days[d].segs.some(function(s){ return s.clash; }); }).sort();
 }
 function wbSummary(C){
   var work = 0, uns = 0, sch = 0;
@@ -1169,7 +1201,7 @@ function wbSummary(C){
   var over = wbOverDays(C);
   var h = '<div class="wbsum">' +
     '<div><span>Workload</span><b>' + fh(work) + ' h</b></div>' +
-    '<div><span>Working days</span><b>' + (work / WB.cap).toFixed(1) + '</b></div>' +
+    '<div><span>Working days</span><b>' + (work / wbCap()).toFixed(1) + '</b></div>' +
     '<div><span>Unscheduled</span><b>' + fh(uns) + ' h</b></div></div>' +
     '<div class="wbfin">' + (fin ? 'Run back-to-back from tomorrow, everything is done by <b>' + dShort(fin) + '</b>' : 'Nothing left to schedule') +
     (over.length ? ' <button class="obpill" onclick="wbJumpOver()">' + over.length + ' overbooked day' + (over.length === 1 ? '' : 's') + ' \u2014 show me</button>' : '') + '</div>';
@@ -1199,8 +1231,10 @@ function pkgRow(P, sel, by){
     '<button class="ibtn" data-info="' + esc(P.key) + '" title="Details">i</button></div>';
 }
 function wbPool(C){
-  var by = WBV.poolBy || "job", kind = WBV.poolKind || "all";
-  var open = C.list.filter(function(x){ return x.unsched > 0.01 && (kind === "all" || x.kind === kind || (kind === "shop" && x.kind === "meeting")); });
+  var by = WBV.poolBy || "job", kind = WBV.poolKind || "all", focus = WBV.focus || null;
+  var open = C.list.filter(function(x){
+    return x.unsched > 0.01 && (kind === "all" || x.kind === kind || (kind === "shop" && x.kind === "meeting")) && (!focus || x.job === focus);
+  });
   var tot = open.reduce(function(a, x){ return a + x.unsched; }, 0);
   var selKey = WBV.sel && WBV.sel.type === "pkg" ? WBV.sel.key : null;
   var collapsed = wbIsPhone() && WBV.poolHidden;
@@ -1210,6 +1244,7 @@ function wbPool(C){
     '<button class="' + (by === "job" ? 'on' : '') + '" data-pby="job">By job</button><button class="' + (by === "stage" ? 'on' : '') + '" data-pby="stage">By stage</button></div>' +
     '<div class="seg">' + [["all","All"],["shop","Shop"],["install","Install"]].map(function(k){
       return '<button class="' + (kind === k[0] ? 'on' : '') + '" data-pkind="' + k[0] + '">' + k[1] + '</button>'; }).join("") + '</div></div>';
+  if(focus) h += '<div class="pfocus"><span>Only <b>' + esc(focus) + '</b></span><button data-unfocus="1">Show all jobs</button></div>';
   if(!open.length) h += '<div class="none" style="padding:14px">Nothing unscheduled here.</div>';
   var groups = {}, order = [];
   open.forEach(function(P){
@@ -1223,32 +1258,48 @@ function wbPool(C){
   }
   order.forEach(function(g){
     var list = groups[g], gh = list.reduce(function(a, x){ return a + x.unsched; }, 0);
-    var gkey = by + ":" + g, isOpen = WBV.poolOpen[gkey] === true || (selKey && list.some(function(P){ return P.key === selKey; }));
+    var gkey = by + ":" + g;
+    var isOpen = (by === "job" && focus === g) || WBV.poolOpen[gkey] === true || (selKey && list.some(function(P){ return P.key === selKey; }));
     var dot = by === "job" && list[0].color ? 'var(' + list[0].color[0] + ')' : (list[0].kind === "install" ? "var(--red)" : "var(--blue)");
-    h += '<div class="pgrp' + (isOpen ? ' open' : '') + '"><div class="pgh" data-grp="' + esc(gkey) + '"><span class="gdot" style="background:' + dot + '"></span>' +
+    var gsel = WBV.sel && WBV.sel.type === "group" && WBV.sel.gkey === gkey;
+    var place = list.length > 1 ? '<button class="pall' + (gsel ? ' on' : '') + '" data-gplace="' + esc(gkey) + '">Place all ' + fh(gh) + 'h</button>' : '';
+    h += '<div class="pgrp' + (isOpen ? ' open' : '') + '"><div class="pgh" data-grp="' + esc(gkey) + '" data-gname="' + esc(g) + '"><span class="gdot" style="background:' + dot + '"></span>' +
       '<span class="gname">' + esc(g) + '</span><span class="gmeta">' + list.length + ' \u00b7 ' + fh(gh) + 'h</span><span class="gchev">' + (isOpen ? '\u25BE' : '\u25B8') + '</span></div>';
-    if(isOpen) h += '<div class="pbody">' + list.map(function(P){ return pkgRow(P, P.key === selKey, by); }).join("") + '</div>';
+    if(isOpen) h += '<div class="pbody">' + (place ? '<div class="pallrow">' + place + '<span>as one block, stages back to back</span></div>' : '') +
+      list.map(function(P){ return pkgRow(P, P.key === selKey, by); }).join("") + '</div>';
     h += '</div>';
   });
   h += '<div class="padd"><button class="wbtn" onclick="wbAddPackage()">+ Add a package</button></div></div>';
   return h;
 }
+function wbGroupKeys(gkey){
+  var C = wbCompute(), by = gkey.split(":")[0], g = gkey.slice(by.length + 1), kind = WBV.poolKind || "all", focus = WBV.focus || null;
+  var list = C.list.filter(function(x){
+    return x.unsched > 0.01 && (kind === "all" || x.kind === kind || (kind === "shop" && x.kind === "meeting")) && (!focus || x.job === focus) &&
+      (by === "stage" ? x.stage === g : x.job === g);
+  });
+  var rank = {}; SHOP.concat(INST).forEach(function(c, i){ rank[c.label] = i; });
+  list.sort(function(a, b){ return (rank[a.stage] === undefined ? 99 : rank[a.stage]) - (rank[b.stage] === undefined ? 99 : rank[b.stage]); });
+  return {keys:list.map(function(x){ return x.key; }), label:(by === "job" ? wbShort(g) : g) + (kind !== "all" ? " " + kind : "")};
+}
 
 function chipHtml(s){
   var p = s.p, sel = WBV.sel && WBV.sel.type === "piece" && WBV.sel.id === p.id;
-  var cls = "chip " + (p.kind || "shop") + " st-" + (p.status || "tentative") + (sel ? " sel" : "") + (s.clash ? " clash" : "") + (p._gone ? " gone" : "");
+  var dim = WBV.focus && p.job !== WBV.focus;
+  var cls = "chip " + (p.kind || "shop") + " st-" + (p.status || "tentative") + (sel ? " sel" : "") + (s.clash ? " clash" : "") + (p._gone ? " gone" : "") + (dim ? " dim" : "");
   var part = s.parts > 1 ? ' ' + s.part + '/' + s.parts : '';
   var lock = p.status === "locked" ? LOCK_SVG : "";
   var helper = p.helper && p.kind === "install" ? ' +Matt' : "";
   return '<div class="' + cls + '" data-piece="' + p.id + '">' +
     '<div class="cj">' + lock + esc(p.short || "?") + '</div>' +
     '<div class="cs">' + esc(p.lbl || "") + ' \u00b7 ' + fh(s.h) + 'h<span class="cpart">' + part + helper + '</span></div>' +
+    (p._bumped && s.part === 1 ? '<div class="cpush">pushed from ' + dShort(p.start).slice(0, 10) + '</div>' : '') +
     '<button class="ibtn sm" data-pinfo="' + p.id + '" title="Details">i</button></div>';
 }
 
 function dayHtml(d, C){
   var today = wbToday(), D = C.days[d] || {used:0, segs:[]}, cap = dayCap(d), blocked = !!WB.blocked[d];
-  var over = D.used > cap + 0.01, clash = D.segs.some(function(s){ return s.clash; });
+  var over = D.used > cap + 0.26, clash = D.segs.some(function(s){ return s.clash; });
   var cls = "day" + (d < today ? " past" : "") + (d === today ? " today" : "") + (blocked ? " blocked" : "") + ((over || clash) ? " over" : "") + (WBV.flash === d ? " flash" : "");
   var dt = dParse(d);
   var custom = WB.dayCap[d] !== undefined && WB.dayCap[d] !== null && !blocked;
@@ -1293,14 +1344,15 @@ function renderWB(){
   if(WBV.block) banner = '<div class="wbbanner block"><span>Tap a day to make it unavailable, or tap it again to bring it back.</span><button onclick="wbSetBlock(false)">Done</button></div>';
   else if(WBV.sel){
     var lbl = "";
-    if(WBV.sel.type === "pkg"){ var P = C.pk[WBV.sel.key]; lbl = P ? P.short + " \u00b7 " + P.stage + " (" + fh(P.unsched) + "h)" : ""; }
+    if(WBV.sel.type === "group"){ lbl = WBV.sel.label + " as one block"; }
+    else if(WBV.sel.type === "pkg"){ var P = C.pk[WBV.sel.key]; lbl = P ? P.short + " \u00b7 " + P.stage + " (" + fh(P.unsched) + "h)" : ""; }
     else { var p = wbFindPiece(WBV.sel.id); lbl = p ? p.short + " \u00b7 " + p.lbl + " (" + fh(p.hours) + "h)" : ""; }
     banner = '<div class="wbbanner"><span>Placing <u>' + esc(lbl) + '</u> \u2014 tap a day</span><span>' +
       (WBV.sel.type === "piece" ? '<button onclick="wbPieceSheet(' + WBV.sel.id + ')">Details</button> <button onclick="wbReturn(' + WBV.sel.id + ')">Back to pool</button> ' : "") +
       '<button onclick="wbCancelSel()">Cancel</button></span></div>';
   }
   var legend = '<div class="legend"><span><i class="lg shop"></i>Shop</span><span><i class="lg install"></i>Install</span><span><i class="lg meeting"></i>Meeting</span><span><i class="lg off"></i>Unavailable</span>' +
-    '<span class="lgmode">' + (auto ? 'Auto-fill on' : 'Manual: overlaps allowed') + ' \u00b7 ' + fh(WB.cap) + ' h/day' + (phone ? ' \u00b7 <a href="#" onclick="wbMode();return false">' + (mode === "week" ? 'show 6 weeks' : 'zoom to 1 week') + '</a>' : '') + '</span></div>';
+    '<span class="lgmode">' + (auto ? 'Auto-fill on' : 'Manual: overlaps allowed') + ' \u00b7 ' + fh(wbCap()) + ' h/day' + (phone ? ' \u00b7 <a href="#" onclick="wbMode();return false">' + (mode === "week" ? 'show 6 weeks' : 'zoom to 1 week') + '</a>' : '') + '</span></div>';
   el.innerHTML = wbSummary(C) + bar + banner + legend +
     '<div class="wbmain' + (WBV.sel ? " selmode" : "") + (WBV.block ? " blockmode" : "") + '">' + wbPool(C) + wbCalendar(C) + '</div>' +
     '<div class="wbfoot">Sandbox: plans stay on this device and change nothing in the Kanban, the time tracker or any calendar. Striped = tentative, solid = confirmed, lock = locked.</div>';
@@ -1327,7 +1379,8 @@ function wbNav(k){
   wbSave(); renderWB();
 }
 function wbSetWeeks(v){ WB.weeks = Math.max(1, Math.min(12, parseInt(v, 10) || 6)); wbSave(); renderWB(); }
-function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(function(){ WB.cap = r2(x); }); }
+function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(function(){ WB.cap = r2(x); WB.capLinked = false; }); }
+function wbLinkCap(on){ wbCommit(function(){ WB.capLinked = on; if(!on && !WB.cap) WB.cap = 5.5; }); }
 function wbSetAuto(on){ wbCommit(function(){ WB.auto = on; }); }
 function wbOptions(){
   var auto = WB.auto !== false;
@@ -1337,7 +1390,16 @@ function wbOptions(){
     '<button class="wbtn' + (!auto ? ' on' : '') + '" onclick="wbSetAuto(false);wbOptions()">Manual</button></div>' +
     '<div class="fine2">' + (auto ? 'Work fills the free hours left on a day, then carries on into the next open days, so days never go over. Locked work keeps its days and everything else flows around it.'
       : 'Work sits exactly where you drop it, even if that day goes over. Overbooked days turn red.') + '</div>' +
-    '<div class="mh">Productive hours per day</div><div class="wbrow"><input type="number" step="0.25" min="0.5" max="12" value="' + WB.cap + '" onchange="wbSetCap(this.value);wbOptions()"><span class="fine2">Tap a date on the board to change a single day.</span></div>' +
+    '<div class="mh">Productive hours per day</div><div class="wbrow">' +
+    '<button class="wbtn' + (WB.capLinked !== false ? ' on' : '') + '" onclick="wbLinkCap(true);wbOptions()">Same as the Kanban (' + fh(r2(hpd())) + 'h)</button>' +
+    '<button class="wbtn' + (WB.capLinked === false ? ' on' : '') + '" onclick="wbLinkCap(false);wbOptions()">My own number</button>' +
+    (WB.capLinked === false ? '<input type="number" step="0.25" min="0.5" max="12" value="' + WB.cap + '" onchange="wbSetCap(this.value);wbOptions()">' : '') + '</div>' +
+    '<div class="fine2">The Kanban\'s planning day is your last 30 days of job hours averaged (' + fh(crewAvg()) + 'h, helpers included) at its Load % (' + loadPct() + '%). Change Load % on the Kanban tab and this follows. Tap a date on the board to change a single day.</div>' +
+    '<div class="mh">What moves and what doesn\'t</div><div class="fine2 rules">' +
+    '<b>Locked</b> and <b>Confirmed</b> work keeps its days. Nothing pushes it.<br>' +
+    '<b>Tentative</b> work (striped) takes the free hours that are left, in date order. On the same day, whatever was placed first keeps it.<br>' +
+    'Anything that doesn\'t fit carries on to the next open day, and its card says <i>pushed from</i>.<br>' +
+    'With Auto-fill off (Manual), nothing moves and full days turn red.</div>' +
     '<div class="mh">Weeks shown</div><div class="wbrow">' + [4,6,8,10].map(function(w){ return '<button class="wbtn' + (w === WB.weeks ? ' on' : '') + '" onclick="wbSetWeeks(' + w + ');wbOptions()">' + w + '</button>'; }).join("") + '</div>' +
     '<div class="mh">Sandbox</div>' +
     '<button class="mitem" onclick="wbClearPlan()">Clear the board<small>Sends every piece back to the pool. Keeps blocked days. Undo works.</small></button>' +
@@ -1354,7 +1416,17 @@ function wbWire(root){
     var pby = t.closest("[data-pby]"); if(pby){ WBV.poolBy = pby.dataset.pby; return renderWB(); }
     var pkd = t.closest("[data-pkind]"); if(pkd){ WBV.poolKind = pkd.dataset.pkind; return renderWB(); }
     var ptg = t.closest("[data-ptoggle]"); if(ptg && wbIsPhone() && !WBV.sel){ WBV.poolHidden = !WBV.poolHidden; return renderWB(); }
-    var grp = t.closest("[data-grp]"); if(grp){ var g = grp.dataset.grp; WBV.poolOpen[g] = !(WBV.poolOpen[g] === true); return renderWB(); }
+    var gpl = t.closest("[data-gplace]");
+    if(gpl){ var gk = gpl.dataset.gplace, G = wbGroupKeys(gk);
+      WBV.sel = (WBV.sel && WBV.sel.type === "group" && WBV.sel.gkey === gk) ? null : {type:"group", gkey:gk, keys:G.keys, label:G.label}; return renderWB(); }
+    if(t.closest("[data-unfocus]")){ WBV.focus = null; WBV.sel = null; return renderWB(); }
+    var grp = t.closest("[data-grp]");
+    if(grp && !WBV.sel){
+      var g = grp.dataset.grp;
+      if((WBV.poolBy || "job") === "job"){ var nm = grp.dataset.gname; WBV.focus = WBV.focus === nm ? null : nm; }
+      else WBV.poolOpen[g] = !(WBV.poolOpen[g] === true);
+      return renderWB();
+    }
     var day = t.closest("[data-day]");
     if(WBV.block){
       if(day) return wbToggleBlock(day.dataset.day);
@@ -1463,7 +1535,7 @@ function wbPkgSheet(key){
     '<div class="wbinfo">' +
     (P.custom ? '' : '<div><span>Estimated</span><b>' + fh(P.est) + ' h</b></div><div><span>Logged</span><b>' + fh(P.act) + ' h</b></div>') +
     '<div><span>Hours left (Kanban)</span><b>' + fh(P.left) + ' h</b></div>' +
-    '<div><span>Equivalent days</span><b>' + (P.left / WB.cap).toFixed(2) + ' d</b></div>' +
+    '<div><span>Equivalent days</span><b>' + (P.left / wbCap()).toFixed(2) + ' d</b></div>' +
     '<div><span>On the board</span><b>' + fh(P.placed) + ' h</b></div><div><span>Still unscheduled</span><b>' + fh(P.unsched) + ' h</b></div></div>' +
     (P.overEst ? '<div class="fine2 warn">Logged hours are past the estimate and the stage isn\'t ticked done. The Kanban still counts the hours shown above. Set hours left on the Kanban if that\'s wrong.</div>' : '') +
     (pieces.length ? '<div class="mh">On the board</div>' + pieces.map(function(p){ return '<div class="ni"><span>' + dShort(p.start) + ' \u2192 ' + dShort(p._end || p.start) + ' \u00b7 ' + fh(p.hours) + 'h \u00b7 ' + p.status + '</span></div>'; }).join("") : '') +
@@ -1485,7 +1557,9 @@ function wbPieceSheet(id){
     '<input id="wbHrs" type="number" step="0.25" min="0.25" value="' + fh(p.hours) + '"><button class="wbtn" onclick="wbHours(' + id + ',0.5)">+0.5</button>' +
     '<button class="wbtn" onclick="wbHours(' + id + ',null)">Set</button></div>' +
     '<div class="fine2">' + segs.map(function(s){ return dShort(s.d).slice(0, 10) + ' ' + fh(s.h) + 'h' + (s.clash ? ' (blocked)' : ''); }).join(' \u00b7 ') + '</div>' +
-    '<div class="mh">Status</div><div class="wbrow">' + ["tentative","confirmed","locked"].map(function(s){
+    (p.parts ? '<div class="mh">In this block</div>' + p.parts.map(function(x){ return '<div class="ni"><span>' + esc(x.stage || x.pkg) + '</span><b>' + fh(p.hours * x.f) + 'h</b></div>'; }).join("") +
+      '<div class="wbrow"><button class="wbtn" onclick="wbUnpack(' + id + ')">Unpack into separate stages</button></div>' : '') +
+    '<div class="mh">Status</div><div class="fine2">Tentative moves out of the way. Confirmed holds its days and other work flows around it. Locked does the same and can\'t be dragged until you unlock it.</div><div class="wbrow">' + ["tentative","confirmed","locked"].map(function(s){
       return '<button class="wbtn' + (p.status === s ? ' on' : '') + '" onclick="wbStatus(' + id + ',\'' + s + '\')">' + (s === "locked" ? LOCK_SVG + "Locked" : s.charAt(0).toUpperCase() + s.slice(1)) + '</button>'; }).join("") + '</div>' +
     '<div class="mh">Split</div><div class="wbrow"><span class="fine2">First piece</span><input id="wbSplit" type="number" step="0.25" min="0.25" value="' + fh(r2(p.hours / 2)) + '"><span class="fine2">h</span>' +
     '<button class="wbtn" onclick="wbSplit(' + id + ')">Split in two</button>' +
@@ -1530,7 +1604,8 @@ function wbSplit(id){
     wbCompute();
     var nextStart = dAdd(q._end, 1); while(!dWk(nextStart)) nextStart = dAdd(nextStart, 1);
     WB.pieces.push({id:WB.seq++, pkg:q.pkg, hours:b, start:nextStart, status:q.status === "locked" ? "confirmed" : q.status,
-      helper:q.helper ? {pct:q.helper.pct, red:q.helper.red} : null, lbl:q.lbl, job:q.job, short:q.short, kind:q.kind});
+      helper:q.helper ? {pct:q.helper.pct, red:q.helper.red} : null, lbl:q.lbl, job:q.job, short:q.short, kind:q.kind,
+      parts:q.parts ? JSON.parse(JSON.stringify(q.parts)) : undefined});
   });
   wbClose(); toast("Split. Drag the second piece wherever you want it.");
 }
@@ -1546,6 +1621,19 @@ function wbRejoin(id){
   });
   wbClose(); toast("Rejoined into one piece");
 }
+function wbUnpack(id){
+  var p = wbFindPiece(id); if(!p || !p.parts) return;
+  wbCommit(function(){
+    var q = wbFindPiece(id), C = wbCompute();
+    WB.pieces = WB.pieces.filter(function(x){ return x !== q; });
+    q.parts.forEach(function(x){
+      var P = C.pk[x.pkg]; if(!P) return;
+      WB.pieces.push({id:WB.seq++, pkg:x.pkg, hours:r2(q.hours * x.f), start:q.start, status:q.status, helper:null,
+        lbl:P.stage, job:P.job, short:P.short, kind:P.kind});
+    });
+  });
+  wbClose(); toast("Unpacked into separate stages");
+}
 function wbHelper(id){
   var on = document.getElementById("wbHelp").checked;
   var pct = n(document.getElementById("wbPct").value), red = n(document.getElementById("wbRed").value);
@@ -1556,7 +1644,7 @@ function wbHelper(id){
 function wbDaySheet(d){
   var C = wbCompute(), D = C.days[d] || {used:0, segs:[]}, o = WB.dayCap[d];
   var h = '<h2>' + dShort(d) + '</h2><div class="fine2">' + (WB.blocked[d] ? "Blocked (unavailable)" : fh(D.used) + " of " + fh(dayCap(d)) + " h planned") + '</div>' +
-    '<div class="mh">Productive hours this day</div><div class="wbrow"><input id="wbDayCap" type="number" step="0.25" min="0" max="12" value="' + (o !== undefined && o !== null ? o : "") + '" placeholder="' + WB.cap + ' (default)">' +
+    '<div class="mh">Productive hours this day</div><div class="wbrow"><input id="wbDayCap" type="number" step="0.25" min="0" max="12" value="' + (o !== undefined && o !== null ? o : "") + '" placeholder="' + wbCap() + ' (default)">' +
     '<button class="wbtn" onclick="wbSetDayCap(\'' + d + '\')">Set</button><button class="wbtn" onclick="wbSetDayCap(\'' + d + '\',true)">Use default</button></div>' +
     '<div class="fine2">For appointments, meetings or leaving early. For example, 3 means only three productive hours that day.</div>' +
     '<div class="mh">Availability</div><div class="wbrow"><button class="wbtn' + (WB.blocked[d] ? " on" : "") + '" onclick="wbToggleBlock(\'' + d + '\');wbDaySheet(\'' + d + '\')">' + (WB.blocked[d] ? "Unblock this day" : "Block this day (off)") + '</button></div>' +
