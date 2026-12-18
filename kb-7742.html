@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v1.9 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.0 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -108,6 +108,126 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .status.show{opacity:.95}
 .loading{padding:60px;text-align:center;color:var(--muted);font-size:16px}
 
+/* ===== Tabs + War Board ===== */
+.tabsbar{display:flex;gap:4px;padding:10px 14px 0;border-bottom:2px solid var(--navy)}
+.tabsbar button{border:1px solid var(--line);border-bottom:0;background:var(--panel);color:var(--muted);font-weight:800;font-size:15px;padding:9px 20px;border-radius:9px 9px 0 0;cursor:pointer}
+.tabsbar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.wbmode .board{min-width:0;max-width:none}
+.wbmode .kbonly{display:none!important}
+#wb{padding:12px 14px 20px}
+.wbbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+.wbsp{flex:1}
+.wbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit}
+.wbtn.on{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.wbtn:disabled{opacity:.35;cursor:default}
+.wbcap{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.wbcap input,.wbrow input[type=number]{width:70px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-weight:800;text-align:center;font-size:15px}
+.wbsum{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.wbsum div{background:var(--panel);padding:8px 6px;text-align:center}
+.wbsum b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbsum b.warn{color:var(--red)}
+.wbsum span{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.wbbanner{background:#b45309;color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;position:sticky;top:6px;z-index:5}
+.wbbanner.block{background:#178a45}
+.wbbanner button{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:14px}
+.wbmain{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;align-items:start}
+.pool{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
+.pool h3{margin:0;background:var(--navy);color:#fff;font-size:16px;font-weight:800;padding:10px 12px;display:flex;justify-content:space-between}
+.pool.dropok{outline:3px solid #f59e0b}
+.pgrp{padding:4px 8px}
+.pgh{font-size:13.5px;font-weight:800;display:flex;justify-content:space-between;cursor:pointer;border-left:5px solid var(--jc);padding:5px 4px 5px 8px;margin:6px 0 2px;user-select:none}
+.pkg{display:flex;align-items:center;gap:8px;border-radius:8px;padding:8px 8px 8px 12px;margin:5px 0;background:var(--soft);border:2px solid transparent;cursor:pointer;position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
+.pkg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:7px 0 0 7px;background:var(--kc)}
+.pkg .pn{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25}
+.pkg .pj{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkg .pm{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.pkg .pw{font-size:10px;color:var(--red);font-weight:800;text-transform:uppercase}
+.pkg .ph{font-weight:800;font-size:15px;white-space:nowrap;text-align:right}
+.pkg .pd{font-size:11px;color:var(--muted);font-weight:700}
+.pgrp .pkg .pj{display:none}
+.padd{padding:8px}
+.padd .wbtn{width:100%}
+.sel{border-color:#f59e0b!important;box-shadow:0 0 0 3px rgba(245,158,11,.55)!important}
+.ibtn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:800;font-style:italic;font-family:Georgia,serif;font-size:14px;cursor:pointer;flex-shrink:0;padding:0}
+.ibtn.sm{position:absolute;right:3px;bottom:3px;width:22px;height:22px;font-size:11px;background:rgba(255,255,255,.9);color:#14243a;border:0}
+.cal{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.wkl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:2px 0 0 2px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:118px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;min-width:0}
+.day.past{opacity:.5}
+.day.today{border:2px solid var(--blue2)}
+.day.blocked{background:#c6eed4;border-color:#22b45a}
+[data-theme="dark"] .day.blocked{background:#163526}
+.day.over{border:2px solid var(--red)}
+.day.dropok,.selmode .day:hover{border:2px solid #f59e0b;background:#fff4dc}
+[data-theme="dark"] .day.dropok,[data-theme="dark"] .selmode .day:hover{background:#3b2b12}
+.selmode .day{outline:1px dashed #f59e0b;outline-offset:-3px}
+.blockmode .day{outline:1px dashed #22b45a;outline-offset:-3px}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding:2px}
+.dnum{font-size:22px;font-weight:800;line-height:1}
+.ddow{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.dmon{font-size:12px;font-weight:800;color:var(--blue);margin-left:4px;text-transform:uppercase}
+.dcap{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.dcap.ov{color:var(--red)}
+.dbar{height:5px;background:var(--empty);border-radius:3px;overflow:hidden;flex-shrink:0}
+.dbar i{display:block;height:100%;background:#22b45a}
+.dbar i.ov{background:var(--red)}
+.doff{font-size:13px;font-weight:800;color:#178a45;text-align:center;margin-top:10px}
+.dclash{font-size:11px;font-weight:800;color:var(--red)}
+.chip{border-radius:6px;padding:5px 26px 5px 7px;color:#fff;font-size:12px;font-weight:700;line-height:1.25;cursor:grab;position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;border:2px solid transparent;min-height:38px}
+.chip.shop{background:var(--blue)} .chip.install{background:var(--red)} .chip.meeting{background:#e8890c}
+.chip.st-tentative{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 5px,transparent 5px 11px)}
+.chip.st-locked{border-color:#0f2a4d}
+.chip.clash{box-shadow:0 0 0 3px #f59e0b}
+.chip.gone{background:#8a96a8;opacity:.7}
+.chip .ch2{display:flex;justify-content:space-between;gap:4px}
+.chip .cj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .cs{font-weight:600;opacity:.95;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .cpart{opacity:.8}
+.chip .cm{background:rgba(255,255,255,.25);border-radius:4px;padding:0 3px}
+.chip.mini{min-height:6px;height:6px;padding:0;border:0;border-radius:3px;background-image:none}
+.minis{display:flex;flex-direction:column;gap:2px}
+.chip.dragging,.pkg.dragging{opacity:.3}
+.lk{display:inline-block;width:10px;height:12px;vertical-align:-1px;margin-right:3px}
+.wbinfo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.wbinfo div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.wbinfo span{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.wbinfo b{font-size:17px}
+.wbinfo.dim{opacity:.45}
+.wbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.wbfoot{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+.mbox input[type=number]{font-size:15px}
+.warn{color:var(--red)}
+.ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.92;transform:scale(1.04);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media(max-width:900px){
+  .wbmode .hdr{grid-template-columns:1fr auto;gap:6px;padding:8px 12px}
+  .wbmode .brand .name,.wbmode .brand .bar,.wbmode .title{display:none}
+  .wbmode .brand .tuc{font-size:26px}
+  .wbmode .tools{gap:6px}
+  .wbmode .btn{padding:7px 9px;font-size:12.5px}
+  .tabsbar{padding:8px 10px 0}
+  #wb{padding:10px 8px 20px}
+  .wbmain{grid-template-columns:1fr}
+  .pool{position:static;max-height:none}
+  .pstrip{display:flex;gap:7px;overflow-x:auto;padding:8px;-webkit-overflow-scrolling:touch}
+  .pstrip .pkg{flex:0 0 230px;margin:0}
+  .wbsum{grid-template-columns:repeat(4,1fr)}
+  .wbsum b{font-size:14px}
+  .wk{gap:4px}
+  .day{min-height:170px;padding:4px;gap:3px;border-radius:8px}
+  .day.compact{min-height:62px}
+  .dhead{flex-direction:column;align-items:flex-start;gap:1px}
+  .dnum{font-size:19px}
+  .ddow{font-size:10px}
+  .dcap{font-size:10.5px}
+  .chip{font-size:10.5px;padding:4px 4px 18px 5px;min-height:44px}
+  .chip .ch2{flex-direction:column;gap:0}
+  .chip .cj,.chip .cs{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+  .ibtn.sm{right:2px;bottom:2px;width:20px;height:20px}
+  .wbbar .wbtn{padding:7px 10px;min-height:42px}
+  .wbbanner{font-size:14px;flex-wrap:wrap}
+}
+
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
 #lock.show{display:flex}
@@ -167,17 +287,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
     <div class="brand"><div class="tuc">TUC</div><div class="bar"></div><div class="name">THE UPPER CABINET LTD.</div></div>
     <div class="title"><h1>Production Kanban</h1><div class="sub" id="sub">Loading…</div></div>
     <div class="tools noprint">
-      <label class="hpd">Load % <input id="load" type="number" step="5" min="10" max="100" value="80"></label>
+      <label class="hpd kbonly">Load % <input id="load" type="number" step="5" min="10" max="100" value="80"></label>
       <button class="btn" onclick="loadAll()">↻ Refresh</button>
-      <button class="btn" id="imgBtn" onclick="saveImage('png')">Save Image</button>
-      <button class="btn" id="pdfBtn" onclick="saveImage('pdf')">Save PDF</button>
-      <button class="btn" id="aiBtn" onclick="copyToAI()">Copy to AI</button>
+      <button class="btn kbonly" id="imgBtn" onclick="saveImage('png')">Save Image</button>
+      <button class="btn kbonly" id="pdfBtn" onclick="saveImage('pdf')">Save PDF</button>
+      <button class="btn kbonly" id="aiBtn" onclick="copyToAI()">Copy to AI</button>
       <button class="btn" onclick="openNotes()">Notes &amp; Ideas</button>
       <button class="btn" onclick="toggleTheme()">◐</button>
       <button class="btn" id="menuBtn" onclick="openMenu()">Settings</button>
     </div>
   </div>
+  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button></div>
   <div id="content"><div class="loading">Loading jobs from the time tracker…</div></div>
+  <div id="wb" class="noprint" style="display:none"></div>
 </div>
 
 <div class="modal noprint" id="notesModal" onclick="if(event.target===this)closeNotes()">
@@ -208,7 +330,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v1.9";
+const VERSION = "v2.0";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -581,6 +703,7 @@ function render(){
         ${flow(INST,"inst","INSTALLATION FLOW • ON SITE")}
       </div>
     </div>`;
+  if(typeof wbAfterData==="function") wbAfterData();
 }
 
 function card(j, c){
@@ -804,6 +927,646 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(saved && sessionStillValid(saved)){ authState = saved; touchActivity(); startApp(); }
   else { if(saved) clearAuth(); document.getElementById("content").innerHTML=""; showLock(""); }
 });
+</script>
+<script>
+/* =====================================================================
+   WAR BOARD (prototype, v2.0)
+   Reads its work packages straight from the Kanban's numbers (JOBS,
+   rem(), isDone()) so there is one source of truth. Everything you plan
+   here lives on this device only (localStorage "kb_wb_v1") and never
+   writes to estimates, logged hours, kb_status or any calendar.
+   ===================================================================== */
+var WB_KEY = "kb_wb_v1";
+var WB = null;
+var WBV = {tab:"kanban", sel:null, block:false, mode:null, weekIdx:0, poolOpen:{}};
+var WB_HIST = [], WB_FUT = [];
+var wbJustDragged = 0;
+
+function wbDefault(){
+  return {v:1, cap:5.5, weeks:6, startMon:null, seq:1, pieces:[], custom:[], dayCap:{},
+    blocked:{"2026-12-25":1,"2026-12-28":1,"2026-12-29":1,"2026-12-30":1,"2026-12-31":1,"2027-01-01":1}};
+}
+function wbLoad(){
+  try{ WB = JSON.parse(localStorage.getItem(WB_KEY)); }catch(e){ WB = null; }
+  if(!WB || WB.v !== 1) WB = wbDefault();
+}
+function wbSave(){ try{ localStorage.setItem(WB_KEY, JSON.stringify(WB)); }catch(e){} }
+/* Every change goes through here so it can be undone. fn returns false to cancel. */
+function wbCommit(fn){
+  var before = JSON.stringify(WB);
+  var r = fn();
+  if(r === false){ WB = JSON.parse(before); return; }
+  WB_HIST.push(before); if(WB_HIST.length > 80) WB_HIST.shift();
+  WB_FUT = [];
+  wbSave(); renderWB();
+}
+function wbUndo(){ if(!WB_HIST.length) return; WB_FUT.push(JSON.stringify(WB)); WB = JSON.parse(WB_HIST.pop()); WBV.sel = null; wbSave(); renderWB(); toast("Undone"); }
+function wbRedo(){ if(!WB_FUT.length) return; WB_HIST.push(JSON.stringify(WB)); WB = JSON.parse(WB_FUT.pop()); WBV.sel = null; wbSave(); renderWB(); toast("Redone"); }
+
+/* ---------- dates ---------- */
+function dPad(x){ return (x < 10 ? "0" : "") + x; }
+function dIso(d){ return d.getFullYear() + "-" + dPad(d.getMonth()+1) + "-" + dPad(d.getDate()); }
+function dParse(s){ var p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2], 12); }
+function dAdd(s, k){ var d = dParse(s); d.setDate(d.getDate()+k); return dIso(d); }
+function dDow(s){ return dParse(s).getDay(); }
+function dWk(s){ var w = dDow(s); return w !== 0 && w !== 6; }
+function mondayOf(s){ var w = dDow(s); return dAdd(s, w === 0 ? -6 : 1 - w); }
+var WB_MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var WB_DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function dShort(s){ var d = dParse(s); return WB_DOW[d.getDay()] + " " + WB_MON[d.getMonth()] + " " + d.getDate(); }
+function wbToday(){ return dIso(new Date()); }
+function r2(x){ return Math.round(x*100)/100; }
+function fh(x){ return String(r2(x)); }
+
+/* ---------- capacity ---------- */
+function baseCap(s){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : WB.cap; }
+function dayCap(s){ return WB.blocked[s] ? 0 : baseCap(s); }
+
+/* ---------- work packages, from the Kanban ---------- */
+function wbPackages(){
+  var out = [];
+  JOBS.filter(function(j){ return !j.hidden; }).forEach(function(j){
+    SHOP.concat(INST).forEach(function(c){
+      if(!shown(j, c.key) || isDone(j, c.key)) return;
+      var left = rem(j, c.key);
+      if(left <= 0.01) return;
+      var s = j.stages[c.key];
+      out.push({key:j.id + "|" + c.key, job:j.name, jobId:j.id, short:wbShort(j.name), stage:c.label,
+        kind:(INST.indexOf(c) >= 0 ? "install" : "shop"), est:s.est, act:s.act, left:left,
+        overEst:(s.act > s.est && s.est > 0), color:j.color});
+    });
+  });
+  WB.custom.forEach(function(c){
+    out.push({key:"c|" + c.id, job:c.job || "Other", jobId:"c", short:c.job || "Other", stage:c.name, kind:c.kind,
+      est:c.hours, act:0, left:c.hours, custom:true, color:null});
+  });
+  return out;
+}
+
+/* Readable job label for the board: the part before " - ", with short prefixes
+   like "KP" kept together with what follows ("KP - 2A" -> "KP 2A"). */
+function wbShort(name){
+  var raw = String(name || "").replace(/\(.*?\)/g, "").trim();
+  var parts = raw.split(/\s+[-\u2013\u2014]\s*|\s*[-\u2013\u2014]\s+/);
+  if(parts.length > 1 && parts[0].trim().length <= 3) return parts[0].trim() + " " + parts[1].trim();
+  return parts[0].trim() || raw;
+}
+
+/* Matt helper (install only). Planning assumption, never changes the estimate. */
+function helperCalc(solo, h){
+  var pct = Math.min(100, Math.max(0, n(h.pct))) / 100, red = Math.min(95, Math.max(0, n(h.red))) / 100;
+  var assistedSolo = solo * pct, assistedElapsed = assistedSolo * (1 - red);
+  var mine = (solo - assistedSolo) + assistedElapsed;
+  return {solo:solo, elapsed:mine, mine:mine, matt:assistedElapsed, combined:mine + assistedElapsed, freed:solo - mine};
+}
+function myHrs(p){ return (p.kind === "install" && p.helper) ? helperCalc(p.hours, p.helper).mine : p.hours; }
+
+/* Spread a piece across working days from its start at each day's capacity.
+   Manual placement: pieces don't push each other; overlaps show as overbooked.
+   A locked piece keeps its days even if one gets blocked, and flags the clash. */
+function spread(p){
+  var left = myHrs(p), d = p.start, segs = [], guard = 0;
+  while(left > 0.004 && guard < 500){
+    guard++;
+    if(dWk(d)){
+      var c = dayCap(d), clash = false;
+      if(c <= 0 && p.status === "locked" && WB.blocked[d]){ c = baseCap(d) || WB.cap; clash = true; }
+      if(c > 0){ var t = Math.min(c, left); segs.push({d:d, h:t, clash:clash}); left -= t; }
+    }
+    d = dAdd(d, 1);
+  }
+  return segs;
+}
+
+function wbCompute(){
+  var pk = {}, list = wbPackages();
+  list.forEach(function(x){ pk[x.key] = x; });
+  var days = {}, placed = {};
+  WB.pieces.forEach(function(p){
+    var P = pk[p.pkg];
+    p._gone = !P;
+    if(P){ p.lbl = P.stage; p.job = P.job; p.short = P.short; p.kind = P.kind; }
+    placed[p.pkg] = (placed[p.pkg] || 0) + p.hours;
+    p._segs = p._gone ? [] : spread(p);
+    p._end = p._segs.length ? p._segs[p._segs.length-1].d : p.start;
+    p._segs.forEach(function(s, i){
+      var D = days[s.d] || (days[s.d] = {used:0, segs:[]});
+      D.used += s.h;
+      D.segs.push({p:p, h:s.h, clash:s.clash, part:i+1, parts:p._segs.length});
+    });
+  });
+  list.forEach(function(x){ x.placed = placed[x.key] || 0; x.unsched = Math.max(0, x.left - x.placed); });
+  return {pk:pk, list:list, days:days};
+}
+
+/* ---------- view range ---------- */
+function wbIsPhone(){ return window.innerWidth < 900; }
+function wbStart(){ return WB.startMon || mondayOf(wbToday()); }
+function wbWeeks(){
+  var out = [], s = wbStart();
+  for(var w = 0; w < WB.weeks; w++){
+    var mon = dAdd(s, w*7), row = [];
+    for(var k = 0; k < 5; k++) row.push(dAdd(mon, k));
+    out.push(row);
+  }
+  return out;
+}
+
+/* ---------- actions ---------- */
+function wbFindPiece(id){ for(var i = 0; i < WB.pieces.length; i++) if(WB.pieces[i].id === id) return WB.pieces[i]; return null; }
+function wbPlace(sel, day){
+  var C = wbCompute();
+  wbCommit(function(){
+    if(sel.type === "pkg"){
+      var P = C.pk[sel.key];
+      if(!P){ toast("That package is gone"); return false; }
+      if(P.unsched <= 0.01){ toast("Already fully on the board"); return false; }
+      WB.pieces.push({id:WB.seq++, pkg:P.key, hours:r2(P.unsched), start:day, status:"tentative", helper:null,
+        lbl:P.stage, job:P.job, short:P.short, kind:P.kind});
+      toast(P.short + " " + P.stage + " \u2192 " + dShort(day));
+    } else {
+      var p = wbFindPiece(sel.id);
+      if(!p) return false;
+      if(p.start === day) return false;
+      if(p.status === "locked" && !confirm(p.short + " " + p.lbl + " is locked.\n\nUnlock it and move it to " + dShort(day) + "?")) return false;
+      if(p.status === "locked") p.status = "confirmed";
+      p.start = day;
+      toast(p.short + " " + p.lbl + " \u2192 " + dShort(day));
+    }
+  });
+  WBV.sel = null; renderWB();
+}
+function wbReturn(id){
+  var p = wbFindPiece(id); if(!p) return;
+  if(p.status === "locked" && !confirm(p.short + " " + p.lbl + " is locked. Take it off the board anyway?")) return;
+  wbCommit(function(){ WB.pieces = WB.pieces.filter(function(x){ return x.id !== id; }); });
+  WBV.sel = null; renderWB(); toast("Back in the unscheduled pool");
+}
+function wbToggleBlock(day){
+  if(!dWk(day)) return;
+  wbCommit(function(){ if(WB.blocked[day]) delete WB.blocked[day]; else WB.blocked[day] = 1; });
+}
+
+/* ---------- rendering ---------- */
+var LOCK_SVG = '<svg class="lk" viewBox="0 0 10 12"><rect x="1" y="5" width="8" height="7" rx="1.2" fill="currentColor"/><path d="M3 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
+
+function wbSummary(C){
+  var today = wbToday(), rem0 = 0, sch = 0, uns = 0;
+  C.list.forEach(function(x){ rem0 += x.left; uns += x.unsched; });
+  WB.pieces.forEach(function(p){ if(!p._gone) sch += myHrs(p); });
+  var weeks = wbWeeks(), viewEnd = weeks[weeks.length-1][4], free = 0, over = 0;
+  weeks.forEach(function(r){ r.forEach(function(d){
+    var used = C.days[d] ? C.days[d].used : 0;
+    if(d >= today) free += Math.max(0, dayCap(d) - used);
+    if(used > dayCap(d) + 0.01) over++;
+  }); });
+  /* back-to-back finish: all planned + unplaced hours, run from tomorrow */
+  var left = sch + uns, d = today, g = 0, fin = null;
+  if(left > 0.01){ while(left > 0.004 && g < 900){ d = dAdd(d, 1); g++; left -= dayCap(d); } fin = d; }
+  var next = null, d2 = dAdd(today, 1);   /* from tomorrow, same as the finish date */
+  for(var i = 0; i < 400 && !next; i++){
+    var u2 = C.days[d2] ? C.days[d2].used : 0, f2v = dayCap(d2) - u2;
+    if(dWk(d2) && f2v >= 0.5) next = {d:d2, h:f2v};
+    d2 = dAdd(d2, 1);
+  }
+  var cells = [
+    ["Remaining", fh(rem0) + " h"], ["On the board", fh(sch) + " h"], ["Unscheduled", fh(uns) + " h"],
+    ["Days of work", (rem0 / WB.cap).toFixed(1)], ["Free in view", fh(free) + " h"],
+    ["Overbooked days", String(over), over ? "warn" : ""],
+    ["Back-to-back finish", fin ? dShort(fin) : "\u2013"], ["Next open", next ? dShort(next.d) + " \u00b7 " + fh(next.h) + "h" : "\u2013"]
+  ];
+  return '<div class="wbsum">' + cells.map(function(c){
+    return '<div><b class="' + (c[2] || "") + '">' + esc(c[1]) + '</b><span>' + c[0] + '</span></div>';
+  }).join("") + '</div>';
+}
+
+function pkgCard(P, sel){
+  var cls = "pkg" + (sel ? " sel" : "");
+  var kc = P.kind === "install" ? "var(--red)" : P.kind === "meeting" ? "#e8890c" : "var(--blue)";
+  var meta = (P.custom ? "added here" : "est " + fh(P.est) + " \u00b7 logged " + fh(P.act) + " \u00b7 left " + fh(P.left)) +
+             (P.placed > 0.01 ? " \u00b7 " + fh(P.placed) + " on board" : "");
+  return '<div class="' + cls + '" data-pkg="' + esc(P.key) + '" style="--kc:' + kc + '">' +
+    '<div class="pn"><div class="pj">' + esc(P.short) + '</div>' + esc(P.stage) + (P.overEst ? ' <span class="pw">over est</span>' : "") +
+    '<div class="pm">' + meta + '</div></div>' +
+    '<div class="ph">' + fh(P.unsched) + 'h<div class="pd">' + (P.unsched / WB.cap).toFixed(1) + ' d</div></div>' +
+    '<button class="ibtn" data-info="' + esc(P.key) + '" title="Details">i</button></div>';
+}
+
+function wbPool(C){
+  var phone = wbIsPhone();
+  var open = C.list.filter(function(x){ return x.unsched > 0.01; });
+  var tot = open.reduce(function(a, x){ return a + x.unsched; }, 0);
+  var selKey = WBV.sel && WBV.sel.type === "pkg" ? WBV.sel.key : null;
+  var h = '<div class="pool" data-pool="1"><h3><span>Unscheduled</span><span>' + fh(tot) + ' h</span></h3>';
+  if(!open.length) h += '<div class="none" style="padding:14px">Everything is on the board.</div>';
+  if(phone){
+    h += '<div class="pstrip">' + open.map(function(P){ return pkgCard(P, P.key === selKey); }).join("") + '</div>';
+  } else {
+    var groups = {}, order = [];
+    open.forEach(function(P){ if(!groups[P.job]){ groups[P.job] = []; order.push(P.job); } groups[P.job].push(P); });
+    order.forEach(function(job){
+      var g = groups[job], gh = g.reduce(function(a, x){ return a + x.unsched; }, 0);
+      var closed = WBV.poolOpen[job] === false;
+      var jc = g[0].color ? "var(" + g[0].color[0] + ")" : "#8a96a8";
+      h += '<div class="pgrp"><div class="pgh" data-grp="' + esc(job) + '" style="--jc:' + jc + '"><span>' + (closed ? "\u25B8 " : "\u25BE ") + esc(job) + '</span><span>' + fh(gh) + ' h</span></div>';
+      if(!closed) h += g.map(function(P){ return pkgCard(P, P.key === selKey); }).join("");
+      h += '</div>';
+    });
+  }
+  h += '<div class="padd"><button class="wbtn" onclick="wbAddPackage()">+ Add a package</button></div></div>';
+  return h;
+}
+
+function chipHtml(s, compact){
+  var p = s.p, sel = WBV.sel && WBV.sel.type === "piece" && WBV.sel.id === p.id;
+  var cls = "chip " + (p.kind || "shop") + " st-" + (p.status || "tentative") + (sel ? " sel" : "") + (s.clash ? " clash" : "") + (p._gone ? " gone" : "");
+  var part = s.parts > 1 ? ' <span class="cpart">' + s.part + "/" + s.parts + "</span>" : "";
+  var lock = p.status === "locked" ? LOCK_SVG : "";
+  var helper = p.helper && p.kind === "install" ? ' <span class="cm">+Matt</span>' : "";
+  if(compact) return '<div class="' + cls + ' mini" data-piece="' + p.id + '"></div>';
+  return '<div class="' + cls + '" data-piece="' + p.id + '">' +
+    '<div class="ch2"><span class="cj">' + lock + esc(p.short || "?") + '</span><span>' + fh(s.h) + 'h</span></div>' +
+    '<div class="cs">' + esc(p.lbl || "") + part + helper + '</div>' +
+    '<button class="ibtn sm" data-pinfo="' + p.id + '" title="Details">i</button></div>';
+}
+
+function dayHtml(d, C, compact){
+  var today = wbToday(), D = C.days[d] || {used:0, segs:[]}, cap = dayCap(d), blocked = !!WB.blocked[d];
+  var over = D.used > cap + 0.01, clash = D.segs.some(function(s){ return s.clash; });
+  var cls = "day" + (d < today ? " past" : "") + (d === today ? " today" : "") + (blocked ? " blocked" : "") + ((over || clash) ? " over" : "") + (compact ? " compact" : "");
+  var dt = dParse(d), first = dt.getDate() === 1 || compact === "first";
+  var custom = WB.dayCap[d] !== undefined && WB.dayCap[d] !== null && !blocked;
+  var head = '<div class="dhead" data-dhead="' + d + '"><span><span class="ddow">' + WB_DOW[dt.getDay()] + '</span><span class="dnum">' + dt.getDate() + '</span>' +
+    ((first || dt.getDate() <= 7 && dt.getDay() === 1) ? '<span class="dmon">' + WB_MON[dt.getMonth()] + '</span>' : "") + '</span>' +
+    '<span class="dcap' + (over ? " ov" : "") + '">' + (blocked ? "Off" : fh(D.used) + " / " + fh(cap) + "h" + (custom ? "*" : "")) + '</span></div>';
+  var pct = cap > 0 ? Math.min(100, D.used / cap * 100) : (D.used > 0 ? 100 : 0);
+  var bar = blocked ? "" : '<div class="dbar"><i class="' + (over ? "ov" : "") + '" style="width:' + pct + '%"></i></div>';
+  var body = "";
+  if(blocked && !D.segs.length) body = '<div class="doff">Unavailable</div>';
+  if(clash) body += '<div class="dclash">Locked work on a blocked day</div>';
+  body += D.segs.map(function(s){ return chipHtml(s, compact); }).join("");
+  return '<div class="' + cls + '" data-day="' + d + '">' + head + bar + (compact ? '<div class="minis">' + body + '</div>' : body) + '</div>';
+}
+
+function wbCalendar(C){
+  var weeks = wbWeeks(), phone = wbIsPhone(), mode = phone ? (WBV.mode || "week") : "all";
+  var h = '<div class="cal">';
+  if(mode === "week"){
+    WBV.weekIdx = Math.max(0, Math.min(weeks.length - 1, WBV.weekIdx));
+    var row = weeks[WBV.weekIdx];
+    h += '<div class="wkl">Week of ' + dShort(row[0]) + '</div><div class="wk">' + row.map(function(d){ return dayHtml(d, C, false); }).join("") + '</div>';
+  } else {
+    weeks.forEach(function(row, i){
+      h += '<div class="wkl" data-wk="' + i + '">Week of ' + dShort(row[0]) + '</div><div class="wk">' +
+        row.map(function(d, k){ return dayHtml(d, C, phone ? (k === 0 ? "first" : true) : false); }).join("") + '</div>';
+    });
+  }
+  return h + '</div>';
+}
+
+function renderWB(){
+  var el = document.getElementById("wb");
+  if(!el || WBV.tab !== "wb") return;
+  if(!WB) wbLoad();
+  if(!JOBS.length){ el.innerHTML = '<div class="loading">Loading jobs\u2026</div>'; return; }
+  var y = window.scrollY, C = wbCompute(), phone = wbIsPhone(), mode = phone ? (WBV.mode || "week") : "all";
+  var bar = '<div class="wbbar">' +
+    '<button class="wbtn" onclick="wbUndo()"' + (WB_HIST.length ? "" : " disabled") + '>Undo</button>' +
+    '<button class="wbtn" onclick="wbRedo()"' + (WB_FUT.length ? "" : " disabled") + '>Redo</button>' +
+    '<button class="wbtn' + (WBV.block ? " on" : "") + '" onclick="wbBlockMode()">' + (WBV.block ? "Blocking days\u2026 done" : "Block days") + '</button>' +
+    '<span class="wbsp"></span>' +
+    '<button class="wbtn" onclick="wbNav(-1)">\u2039</button>' +
+    '<button class="wbtn" onclick="wbNav(0)">Today</button>' +
+    '<button class="wbtn" onclick="wbNav(1)">\u203A</button>' +
+    (phone ? '<button class="wbtn" onclick="wbMode()">' + (mode === "week" ? "6 weeks" : "1 week") + '</button>'
+           : '<select class="wbtn" onchange="wbSetWeeks(this.value)">' + [4,6,8,10].map(function(w){ return '<option value="' + w + '"' + (w === WB.weeks ? " selected" : "") + '>' + w + ' weeks</option>'; }).join("") + '</select>') +
+    '<label class="wbcap">h/day <input type="number" step="0.25" min="0.5" max="12" value="' + WB.cap + '" onchange="wbSetCap(this.value)"></label>' +
+    '<button class="wbtn" onclick="wbMenu()">Sandbox</button>' +
+    '</div>';
+  var banner = "";
+  if(WBV.block) banner = '<div class="wbbanner block"><span>Tap any day to block or unblock it. Tap a date to set part-day hours.</span><button onclick="wbBlockMode()">Done</button></div>';
+  else if(WBV.sel){
+    var lbl = "";
+    if(WBV.sel.type === "pkg"){ var P = C.pk[WBV.sel.key]; lbl = P ? P.short + " \u00b7 " + P.stage + " (" + fh(P.unsched) + "h)" : ""; }
+    else { var p = wbFindPiece(WBV.sel.id); lbl = p ? p.short + " \u00b7 " + p.lbl + " (" + fh(p.hours) + "h)" : ""; }
+    banner = '<div class="wbbanner"><span>Placing <u>' + esc(lbl) + '</u> \u2014 tap any day</span><span>' +
+      (WBV.sel.type === "piece" ? '<button onclick="wbReturn(' + WBV.sel.id + ')">Back to pool</button> ' : "") +
+      '<button onclick="wbCancelSel()">Cancel</button></span></div>';
+  }
+  el.innerHTML = bar + wbSummary(C) + banner +
+    '<div class="wbmain' + (WBV.sel ? " selmode" : "") + (WBV.block ? " blockmode" : "") + '">' + wbPool(C) + wbCalendar(C) + '</div>' +
+    '<div class="wbfoot">Sandbox: plans stay on this device and change nothing in the Kanban, the time tracker or any calendar. ' +
+    'Hours come from the Kanban\'s hours left. Striped = tentative, solid = confirmed, lock = locked.</div>';
+  wbWire(el);
+  window.scrollTo(0, y);
+}
+
+/* ---------- interaction ---------- */
+function wbCancelSel(){ WBV.sel = null; renderWB(); }
+function wbBlockMode(){ WBV.block = !WBV.block; WBV.sel = null; renderWB(); }
+function wbMode(){ WBV.mode = (WBV.mode || "week") === "week" ? "all" : "week"; renderWB(); }
+function wbNav(k){
+  if(wbIsPhone() && (WBV.mode || "week") === "week"){
+    if(k === 0){ WB.startMon = null; WBV.weekIdx = 0; }
+    else {
+      WBV.weekIdx += k;
+      if(WBV.weekIdx < 0){ WB.startMon = dAdd(wbStart(), -7); WBV.weekIdx = 0; }
+      if(WBV.weekIdx >= WB.weeks){ WB.startMon = dAdd(wbStart(), 7); WBV.weekIdx = WB.weeks - 1; }
+    }
+  } else {
+    WB.startMon = k === 0 ? null : dAdd(wbStart(), 7 * k);
+  }
+  wbSave(); renderWB();
+}
+function wbSetWeeks(v){ WB.weeks = Math.max(1, Math.min(12, parseInt(v, 10) || 6)); wbSave(); renderWB(); }
+function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(function(){ WB.cap = r2(x); }); }
+
+function wbWire(root){
+  root.onclick = function(e){
+    if(Date.now() - wbJustDragged < 350) return;
+    var t = e.target;
+    var info = t.closest("[data-info]"); if(info){ e.stopPropagation(); return wbPkgSheet(info.dataset.info); }
+    var pinfo = t.closest("[data-pinfo]"); if(pinfo){ e.stopPropagation(); return wbPieceSheet(+pinfo.dataset.pinfo); }
+    var grp = t.closest("[data-grp]"); if(grp){ var g = grp.dataset.grp; WBV.poolOpen[g] = WBV.poolOpen[g] === false; return renderWB(); }
+    var day = t.closest("[data-day]");
+    if(WBV.block){
+      var dh = t.closest("[data-dhead]");
+      if(dh) return wbDaySheet(dh.dataset.dhead);
+      if(day) return wbToggleBlock(day.dataset.day);
+      return;
+    }
+    if(WBV.sel){
+      if(day) return wbPlace(WBV.sel, day.dataset.day);
+      if(t.closest("[data-pool]") && WBV.sel.type === "piece") return wbReturn(WBV.sel.id);
+      var pk2 = t.closest("[data-pkg]");
+      if(pk2){ WBV.sel = (WBV.sel.type === "pkg" && WBV.sel.key === pk2.dataset.pkg) ? null : {type:"pkg", key:pk2.dataset.pkg}; return renderWB(); }
+      return;
+    }
+    var pkg = t.closest("[data-pkg]"); if(pkg){ WBV.sel = {type:"pkg", key:pkg.dataset.pkg}; return renderWB(); }
+    var chip = t.closest("[data-piece]");
+    if(chip){
+      /* in the phone's 6-week overview, chips are tiny: zoom into that week instead */
+      if(chip.classList.contains("mini")) return wbZoomTo(day && day.dataset.day);
+      WBV.sel = {type:"piece", id:+chip.dataset.piece}; return renderWB();
+    }
+    var head = t.closest("[data-dhead]"); if(head) return wbDaySheet(head.dataset.dhead);
+    if(day && day.classList.contains("compact")) return wbZoomTo(day.dataset.day);
+  };
+  root.querySelectorAll("[data-pkg]").forEach(function(el){ wbDraggable(el, function(){ return {type:"pkg", key:el.dataset.pkg}; }); });
+  root.querySelectorAll(".chip[data-piece]:not(.mini)").forEach(function(el){ wbDraggable(el, function(){ return {type:"piece", id:+el.dataset.piece}; }); });
+}
+function wbZoomTo(d){
+  if(!d) return;
+  var weeks = wbWeeks();
+  for(var i = 0; i < weeks.length; i++) if(weeks[i].indexOf(d) >= 0){ WBV.weekIdx = i; break; }
+  WBV.mode = "week"; renderWB();
+}
+
+/* Drag: long-press on touch (a quick swipe still scrolls), short move with a mouse. */
+var WB_LONG = 280, WB_SLOP = 10, wbDrag = null;
+function wbGhost(el, x, y){
+  var r = el.getBoundingClientRect(), g = el.cloneNode(true);
+  g.classList.add("ghost"); g.style.width = r.width + "px"; g.style.left = r.left + "px"; g.style.top = r.top + "px";
+  document.body.appendChild(g);
+  return {g:g, dx:x - r.left, dy:y - r.top};
+}
+function wbDragMove(x, y){
+  if(!wbDrag) return;
+  wbDrag.g.style.left = (x - wbDrag.dx) + "px"; wbDrag.g.style.top = (y - wbDrag.dy) + "px";
+  var under = document.elementFromPoint(x, y);
+  var tgt = under && (under.closest("[data-day]") || under.closest("[data-pool]"));
+  if(wbDrag.last && wbDrag.last !== tgt) wbDrag.last.classList.remove("dropok");
+  if(tgt){ tgt.classList.add("dropok"); wbDrag.last = tgt; } else wbDrag.last = null;
+  /* edge auto-scroll, but only once the piece has really been carried away from
+     where it was picked up (starting a drag near the bottom shouldn't scroll) */
+  if(Math.abs(x - wbDrag.sx) + Math.abs(y - wbDrag.sy) > 60){
+    if(y < 44) window.scrollBy(0, -14); else if(y > window.innerHeight - 44) window.scrollBy(0, 14);
+  }
+}
+function wbDragEnd(x, y){
+  if(!wbDrag) return;
+  var d = wbDrag; wbDrag = null;
+  d.g.remove(); d.el.classList.remove("dragging"); if(d.last) d.last.classList.remove("dropok");
+  wbJustDragged = Date.now();
+  var under = x != null ? document.elementFromPoint(x, y) : null;
+  var day = under && under.closest("[data-day]"), pool = under && under.closest("[data-pool]");
+  if(day) return wbPlace(d.sel, day.dataset.day);
+  if(pool && d.sel.type === "piece") return wbReturn(d.sel.id);
+  renderWB();
+}
+function wbDraggable(el, getSel){
+  el.addEventListener("touchstart", function(e){
+    if(WBV.block || e.touches.length !== 1 || e.target.closest(".ibtn")) return;
+    var sx = e.touches[0].clientX, sy = e.touches[0].clientY, armed = false, cancelled = false;
+    var timer = setTimeout(function(){
+      if(cancelled) return; armed = true;
+      var gh = wbGhost(el, sx, sy);
+      wbDrag = {el:el, sel:getSel(), g:gh.g, dx:gh.dx, dy:gh.dy, sx:sx, sy:sy, last:null};
+      el.classList.add("dragging"); if(navigator.vibrate) navigator.vibrate(12);
+    }, WB_LONG);
+    function mv(ev){
+      var p = ev.touches[0];
+      if(!armed){ if(Math.abs(p.clientX - sx) > WB_SLOP || Math.abs(p.clientY - sy) > WB_SLOP){ cancelled = true; clearTimeout(timer); done(); } return; }
+      ev.preventDefault(); wbDragMove(p.clientX, p.clientY);
+    }
+    function end(ev){
+      clearTimeout(timer);
+      if(armed){ ev.preventDefault(); var p = ev.changedTouches[0]; wbDragEnd(p.clientX, p.clientY); }
+      done();
+    }
+    function done(){ el.removeEventListener("touchmove", mv); el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end); }
+    el.addEventListener("touchmove", mv, {passive:false});
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+  }, {passive:true});
+  el.addEventListener("mousedown", function(e){
+    if(WBV.block || e.button !== 0 || e.target.closest(".ibtn")) return;
+    var sx = e.clientX, sy = e.clientY, armed = false;
+    function mv(ev){
+      if(!armed){
+        if(Math.abs(ev.clientX - sx) < 6 && Math.abs(ev.clientY - sy) < 6) return;
+        armed = true; var gh = wbGhost(el, sx, sy);
+        wbDrag = {el:el, sel:getSel(), g:gh.g, dx:gh.dx, dy:gh.dy, sx:sx, sy:sy, last:null}; el.classList.add("dragging");
+      }
+      ev.preventDefault(); wbDragMove(ev.clientX, ev.clientY);
+    }
+    function up(ev){
+      document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up);
+      if(armed) wbDragEnd(ev.clientX, ev.clientY);
+    }
+    document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+  });
+}
+
+/* ---------- sheets (reuse the Kanban's edit modal) ---------- */
+function wbSheet(html){ document.getElementById("editBody").innerHTML = html; document.getElementById("editModal").classList.add("open"); }
+function wbClose(){ closeEdit(); }
+
+function wbPkgSheet(key){
+  var C = wbCompute(), P = C.pk[key]; if(!P) return;
+  var pieces = WB.pieces.filter(function(p){ return p.pkg === key; });
+  var h = '<h2>' + esc(P.job) + '</h2><div class="fine2">' + esc(P.stage) + ' \u00b7 ' + (P.kind === "install" ? "Installation" : P.kind === "meeting" ? "Meeting / appointment" : "Shop production") + '</div>' +
+    '<div class="wbinfo">' +
+    (P.custom ? '' : '<div><span>Estimated</span><b>' + fh(P.est) + ' h</b></div><div><span>Logged</span><b>' + fh(P.act) + ' h</b></div>') +
+    '<div><span>Hours left (Kanban)</span><b>' + fh(P.left) + ' h</b></div>' +
+    '<div><span>Equivalent days</span><b>' + (P.left / WB.cap).toFixed(2) + ' d</b></div>' +
+    '<div><span>On the board</span><b>' + fh(P.placed) + ' h</b></div><div><span>Still unscheduled</span><b>' + fh(P.unsched) + ' h</b></div></div>' +
+    (P.overEst ? '<div class="fine2 warn">Logged hours are past the estimate and the stage isn\'t ticked done. The Kanban still counts the hours shown above. Set hours left on the Kanban if that\'s wrong.</div>' : '') +
+    (pieces.length ? '<div class="mh">On the board</div>' + pieces.map(function(p){ return '<div class="ni"><span>' + dShort(p.start) + ' \u2192 ' + dShort(p._end || p.start) + ' \u00b7 ' + fh(p.hours) + 'h \u00b7 ' + p.status + '</span></div>'; }).join("") : '') +
+    '<div class="mrow">' +
+    (P.custom ? '<button class="mbtn" onclick="wbDelCustom(\'' + esc(key) + '\')">Delete package</button>' : '<span></span>') +
+    '<span><button class="mbtn" onclick="wbClose()">Close</button> ' +
+    (P.unsched > 0.01 ? '<button class="mbtn ok" onclick="wbClose();WBV.sel={type:\'pkg\',key:\'' + esc(key) + '\'};renderWB()">Place it</button>' : '') + '</span></div>';
+  wbSheet(h);
+}
+
+function wbPieceSheet(id){
+  wbCompute();
+  var p = wbFindPiece(id); if(!p) return;
+  var sibs = WB.pieces.filter(function(x){ return x.pkg === p.pkg; });
+  var segs = p._segs || [];
+  var h = '<h2>' + esc(p.job || "") + '</h2><div class="fine2">' + esc(p.lbl || "") + ' \u00b7 ' + dShort(p.start) + (segs.length > 1 ? ' \u2192 ' + dShort(p._end) : '') + ' \u00b7 ' + segs.length + ' day' + (segs.length === 1 ? '' : 's') + '</div>' +
+    (p._gone ? '<div class="fine2 warn">This stage is ticked done (or gone) on the Kanban. It no longer takes any hours.</div>' : '') +
+    '<div class="mh">Planned hours</div><div class="wbrow"><button class="wbtn" onclick="wbHours(' + id + ',-0.5)">\u22120.5</button>' +
+    '<input id="wbHrs" type="number" step="0.25" min="0.25" value="' + fh(p.hours) + '"><button class="wbtn" onclick="wbHours(' + id + ',0.5)">+0.5</button>' +
+    '<button class="wbtn" onclick="wbHours(' + id + ',null)">Set</button></div>' +
+    '<div class="fine2">' + segs.map(function(s){ return dShort(s.d).slice(0, 10) + ' ' + fh(s.h) + 'h' + (s.clash ? ' (blocked)' : ''); }).join(' \u00b7 ') + '</div>' +
+    '<div class="mh">Status</div><div class="wbrow">' + ["tentative","confirmed","locked"].map(function(s){
+      return '<button class="wbtn' + (p.status === s ? ' on' : '') + '" onclick="wbStatus(' + id + ',\'' + s + '\')">' + (s === "locked" ? LOCK_SVG + "Locked" : s.charAt(0).toUpperCase() + s.slice(1)) + '</button>'; }).join("") + '</div>' +
+    '<div class="mh">Split</div><div class="wbrow"><span class="fine2">First piece</span><input id="wbSplit" type="number" step="0.25" min="0.25" value="' + fh(r2(p.hours / 2)) + '"><span class="fine2">h</span>' +
+    '<button class="wbtn" onclick="wbSplit(' + id + ')">Split in two</button>' +
+    (sibs.length > 1 ? '<button class="wbtn" onclick="wbRejoin(' + id + ')">Rejoin ' + sibs.length + ' pieces</button>' : '') + '</div>';
+  if(p.kind === "install"){
+    var hp = p.helper || {pct:100, red:30};
+    var R = helperCalc(p.hours, hp);
+    h += '<div class="mh">Matt assisting</div><label class="wbrow"><input type="checkbox" id="wbHelp"' + (p.helper ? ' checked' : '') + ' onchange="wbHelper(' + id + ')"> Matt helps on this package</label>' +
+      '<div class="wbrow"><span class="fine2">Assisting for</span><input id="wbPct" type="number" min="0" max="100" step="5" value="' + hp.pct + '" onchange="wbHelper(' + id + ')"><span class="fine2">% of it, cutting elapsed time by</span>' +
+      '<input id="wbRed" type="number" min="0" max="95" step="5" value="' + hp.red + '" onchange="wbHelper(' + id + ')"><span class="fine2">%</span></div>' +
+      '<div class="wbinfo' + (p.helper ? '' : ' dim') + '"><div><span>Original solo</span><b>' + fh(R.solo) + ' h</b></div><div><span>Revised elapsed</span><b>' + fh(R.elapsed) + ' h</b></div>' +
+      '<div><span>My hours</span><b>' + fh(R.mine) + ' h</b></div><div><span>Matt\'s hours</span><b>' + fh(R.matt) + ' h</b></div>' +
+      '<div><span>Combined labour</span><b>' + fh(R.combined) + ' h</b></div><div><span>My time freed</span><b>' + fh(R.freed) + ' h</b></div></div>' +
+      '<div class="fine2">A planning guess only. It doesn\'t change the estimate or logged hours. The ' + hp.red + '% isn\'t proven yet.</div>';
+  }
+  h += '<div class="mrow"><button class="mbtn" onclick="wbClose();wbReturn(' + id + ')">Back to pool</button><span>' +
+    '<button class="mbtn" onclick="wbClose()">Close</button> <button class="mbtn ok" onclick="wbClose();WBV.sel={type:\'piece\',id:' + id + '};renderWB()">Move it</button></span></div>';
+  wbSheet(h);
+}
+function wbHours(id, delta){
+  var p = wbFindPiece(id); if(!p) return;
+  var v = delta === null ? n(document.getElementById("wbHrs").value) : r2(p.hours + delta);
+  if(v < 0.25) v = 0.25;
+  wbCommit(function(){ p = wbFindPiece(id); p.hours = r2(v); });
+  wbPieceSheet(id);
+}
+function wbStatus(id, s){ wbCommit(function(){ wbFindPiece(id).status = s; }); wbPieceSheet(id); }
+function wbSplit(id){
+  var p = wbFindPiece(id); if(!p) return;
+  var a = r2(n(document.getElementById("wbSplit").value));
+  if(a <= 0 || a >= p.hours){ toast("Pick an amount smaller than " + fh(p.hours) + "h"); return; }
+  wbCommit(function(){
+    var q = wbFindPiece(id), C0;
+    var b = r2(q.hours - a); q.hours = a;
+    wbCompute();
+    var nextStart = dAdd(q._end, 1); while(!dWk(nextStart)) nextStart = dAdd(nextStart, 1);
+    WB.pieces.push({id:WB.seq++, pkg:q.pkg, hours:b, start:nextStart, status:q.status === "locked" ? "confirmed" : q.status,
+      helper:q.helper ? {pct:q.helper.pct, red:q.helper.red} : null, lbl:q.lbl, job:q.job, short:q.short, kind:q.kind});
+  });
+  wbClose(); toast("Split. Drag the second piece wherever you want it.");
+}
+function wbRejoin(id){
+  var p = wbFindPiece(id); if(!p) return;
+  var sibs = WB.pieces.filter(function(x){ return x.pkg === p.pkg; });
+  if(sibs.some(function(x){ return x.status === "locked"; }) && !confirm("One of these pieces is locked. Rejoin anyway?")) return;
+  wbCommit(function(){
+    var all = WB.pieces.filter(function(x){ return x.pkg === p.pkg; }).sort(function(a, b){ return a.start < b.start ? -1 : 1; });
+    var keep = all[0];
+    keep.hours = r2(all.reduce(function(s, x){ return s + x.hours; }, 0));
+    WB.pieces = WB.pieces.filter(function(x){ return x.pkg !== p.pkg || x === keep; });
+  });
+  wbClose(); toast("Rejoined into one piece");
+}
+function wbHelper(id){
+  var on = document.getElementById("wbHelp").checked;
+  var pct = n(document.getElementById("wbPct").value), red = n(document.getElementById("wbRed").value);
+  wbCommit(function(){ wbFindPiece(id).helper = on ? {pct:Math.min(100, Math.max(0, pct)), red:Math.min(95, Math.max(0, red))} : null; });
+  wbPieceSheet(id);
+}
+
+function wbDaySheet(d){
+  var C = wbCompute(), D = C.days[d] || {used:0, segs:[]}, o = WB.dayCap[d];
+  var h = '<h2>' + dShort(d) + '</h2><div class="fine2">' + (WB.blocked[d] ? "Blocked (unavailable)" : fh(D.used) + " of " + fh(dayCap(d)) + " h planned") + '</div>' +
+    '<div class="mh">Productive hours this day</div><div class="wbrow"><input id="wbDayCap" type="number" step="0.25" min="0" max="12" value="' + (o !== undefined && o !== null ? o : "") + '" placeholder="' + WB.cap + ' (default)">' +
+    '<button class="wbtn" onclick="wbSetDayCap(\'' + d + '\')">Set</button><button class="wbtn" onclick="wbSetDayCap(\'' + d + '\',true)">Use default</button></div>' +
+    '<div class="fine2">For appointments, meetings or leaving early. For example, 3 means only three productive hours that day.</div>' +
+    '<div class="mh">Availability</div><div class="wbrow"><button class="wbtn' + (WB.blocked[d] ? " on" : "") + '" onclick="wbToggleBlock(\'' + d + '\');wbDaySheet(\'' + d + '\')">' + (WB.blocked[d] ? "Unblock this day" : "Block this day (off)") + '</button></div>' +
+    (D.segs.length ? '<div class="mh">Planned</div>' + D.segs.map(function(s){ return '<div class="ni"><span>' + esc(s.p.short) + ' \u00b7 ' + esc(s.p.lbl) + '</span><b>' + fh(s.h) + 'h</b></div>'; }).join("") : '') +
+    '<div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>';
+  wbSheet(h);
+}
+function wbSetDayCap(d, reset){
+  var v = document.getElementById("wbDayCap").value.trim();
+  wbCommit(function(){ if(reset || v === "") delete WB.dayCap[d]; else WB.dayCap[d] = Math.max(0, Math.min(12, r2(n(v)))); });
+  wbDaySheet(d);
+}
+
+function wbAddPackage(){
+  wbSheet('<h2>Add a package</h2><div class="fine2">For work that isn\'t a Kanban stage, like countertop fabrication, a site meeting or a pickup. It only exists on the War Board.</div>' +
+    '<div class="mh">What</div><input type="text" id="cpName" placeholder="e.g. Countertop fabrication">' +
+    '<div class="mh">Job (optional)</div><input type="text" id="cpJob" placeholder="e.g. KP - 2A">' +
+    '<div class="mh">Type</div><div class="wbrow" id="cpKind">' +
+    '<button class="wbtn on" data-k="shop">Shop</button><button class="wbtn" data-k="install">Install</button><button class="wbtn" data-k="meeting">Meeting / appointment</button></div>' +
+    '<div class="mh">Hours</div><input type="number" id="cpHrs" step="0.25" min="0.25" value="2">' +
+    '<div class="mrow"><button class="mbtn" onclick="wbClose()">Cancel</button><button class="mbtn ok" onclick="wbSaveCustom()">Add to pool</button></div>');
+  document.querySelectorAll("#cpKind .wbtn").forEach(function(b){ b.onclick = function(){
+    document.querySelectorAll("#cpKind .wbtn").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); }; });
+}
+function wbSaveCustom(){
+  var name = document.getElementById("cpName").value.trim(), job = document.getElementById("cpJob").value.trim();
+  var hrs = r2(n(document.getElementById("cpHrs").value)), k = document.querySelector("#cpKind .wbtn.on").dataset.k;
+  if(!name || hrs <= 0){ toast("Give it a name and hours"); return; }
+  wbCommit(function(){ WB.custom.push({id:WB.seq++, name:name, job:job, kind:k, hours:hrs}); });
+  wbClose(); toast("Added to the pool");
+}
+function wbDelCustom(key){
+  var id = +key.split("|")[1];
+  wbCommit(function(){ WB.custom = WB.custom.filter(function(c){ return c.id !== id; }); WB.pieces = WB.pieces.filter(function(p){ return p.pkg !== key; }); });
+  wbClose();
+}
+function wbMenu(){
+  wbSheet('<h2>Sandbox</h2><div class="fine2">This is a sandbox: everything here stays on this device. Saved scenarios, promoting a plan and sharing it with John come next, once you\'ve tried it.</div>' +
+    '<button class="mitem" onclick="wbClearPlan()">Clear the board<small>Sends every piece back to the pool. Keeps blocked days and day hours. Undo works.</small></button>' +
+    '<button class="mitem danger" onclick="wbResetAll()">Start over<small>Clears pieces, added packages, blocked days and day hours (Christmas break gets blocked again)</small></button>' +
+    '<div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>');
+}
+function wbClearPlan(){ wbCommit(function(){ WB.pieces = []; }); wbClose(); toast("Board cleared. Undo brings it back."); }
+function wbResetAll(){ if(!confirm("Start the War Board over?")) return; wbCommit(function(){ WB = wbDefault(); }); wbClose(); }
+
+/* ---------- tabs ---------- */
+function setTab(t){
+  WBV.tab = t; store("kb_tab", t);
+  document.body.classList.toggle("wbmode", t === "wb");
+  document.getElementById("content").style.display = t === "wb" ? "none" : "";
+  document.getElementById("wb").style.display = t === "wb" ? "" : "none";
+  document.querySelectorAll(".tabsbar button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab === t); });
+  WBV.sel = null; WBV.block = false;
+  if(t === "wb") renderWB();
+}
+function wbAfterData(){ if(WBV.tab === "wb") renderWB(); }
+var wbResizeT = null, wbWasPhone = null;
+window.addEventListener("resize", function(){
+  clearTimeout(wbResizeT);
+  wbResizeT = setTimeout(function(){ var ph = wbIsPhone(); if(ph !== wbWasPhone){ wbWasPhone = ph; renderWB(); } }, 150);
+});
+document.addEventListener("keydown", function(e){
+  if(WBV.tab !== "wb" || e.target.closest("input,textarea,select")) return;
+  if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); if(e.shiftKey) wbRedo(); else wbUndo(); }
+  if(e.key === "Escape"){ WBV.sel = null; WBV.block = false; renderWB(); }
+});
+document.addEventListener("DOMContentLoaded", function(){
+  wbLoad(); wbWasPhone = wbIsPhone();
+  if(store("kb_tab") === "wb") setTab("wb");
+});
+
 </script>
 </body>
 </html>
