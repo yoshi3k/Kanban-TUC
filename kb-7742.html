@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB-7742 v1.9 · Production Kanban · The Upper Cabinet</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kanban">
+<meta name="theme-color" content="#0f2a4d">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --navy:#0f2a4d; --navy2:#16365f; --blue:#1557b8; --blue2:#1e66d0; --red:#c8101c; --red2:#d91f2b;
+  --bg:#eef2f7; --panel:#ffffff; --ink:#14243a; --muted:#6b7a90; --line:#d9e1ec; --soft:#f5f8fc;
+  --c0:#22b45a; --c0bg:#e3f6ea; --c1:#8b6bd9; --c1bg:#ece6fb; --c2:#f29a1f; --c2bg:#fdf0dc;
+  --c3:#ec5a7c; --c3bg:#fde6ec; --c4:#4a9de0; --c4bg:#e2effb; --c5:#1ba7a0; --c5bg:#dff4f2;
+  --empty:#f1f3f6; --emptyInk:#8a96a8;
+}
+[data-theme="dark"]{
+  --bg:#0d1420; --panel:#151f2e; --ink:#e6edf7; --muted:#93a3b9; --line:#26354a; --soft:#1a2637;
+  --c0bg:#163526; --c1bg:#2a2347; --c2bg:#3b2b12; --c3bg:#3e1c27; --c4bg:#15304a; --c5bg:#123735;
+  --empty:#1b2534; --emptyInk:#5f6f86;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.board{min-width:1660px;max-width:1900px;margin:0 auto;padding-bottom:16px}
+
+/* Header */
+.hdr{background:var(--navy);color:#fff;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 22px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand .tuc{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1}
+.brand .bar{width:2px;height:40px;background:#fff;opacity:.8}
+.brand .name{font-size:22px;font-weight:700;letter-spacing:.3px}
+.title{text-align:center}
+.title h1{margin:0;font-size:36px;font-weight:800;line-height:1.05}
+.title .sub{font-size:13px;font-weight:600;letter-spacing:.4px;opacity:.95;margin-top:3px;text-transform:uppercase}
+.tools{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.22)}
+.btn.ok{background:#1f9d55;border-color:#1f9d55}
+.hpd{display:flex;align-items:center;gap:6px;font-size:12px;color:#fff;opacity:.95}
+.hpd input{width:52px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-weight:700;text-align:center}
+
+.wrap{display:grid;grid-template-columns:270px 1fr;gap:14px;padding:14px 14px 0}
+
+/* Sidebar */
+.side{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.box h2{margin:0;background:var(--navy);color:#fff;font-size:19px;font-weight:800;padding:10px 14px;letter-spacing:.2px}
+.jobs{padding:8px;display:flex;flex-direction:column;gap:7px}
+.job{border-radius:8px;padding:8px 10px 8px 14px;position:relative;cursor:default}
+.job::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:8px 0 0 8px;background:var(--jc)}
+.job .jn{font-weight:800;font-size:16px;line-height:1.2;padding-right:78px}
+.job .jh{font-size:13.5px;margin-top:3px;color:var(--ink)}
+.job .jgate{font-size:12px;font-weight:700;color:#b45309;margin-top:3px}
+[data-theme="dark"] .job .jgate{color:#f5b041}
+.job .jflag{font-size:11px;color:var(--muted);margin-top:3px}
+.job.hidden{opacity:.4}
+.job .jbtns{position:absolute;right:6px;top:6px;display:flex;gap:4px}
+.job .eye{font-size:11px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:2px 6px;cursor:pointer}
+.tot{padding:0 14px 12px}
+.tot h3{margin:0 -14px 10px;background:var(--soft);font-size:17px;font-weight:800;padding:9px 14px;border-bottom:1px solid var(--line)}
+.tot .row{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin:4px 0}
+.tot hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.tot .dur{font-size:15px;font-weight:600}
+.tot .dur b{font-size:20px}
+.tot .fine{font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:6px}
+
+/* Flows */
+.main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.flow{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.flowhd{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:9px 16px}
+.flowhd h2{margin:0;font-size:21px;font-weight:800;letter-spacing:.2px}
+.flowhd span{font-size:13px;opacity:.95}
+.flow.shop .flowhd{background:linear-gradient(90deg,var(--blue),var(--blue2))}
+.flow.inst .flowhd{background:linear-gradient(90deg,var(--red),var(--red2))}
+.cols{display:grid;grid-template-columns:repeat(6,1fr)}
+.col{padding:8px 7px 10px;border-right:1px solid var(--line);min-width:0}
+.col:last-child{border-right:0}
+.col.filler{border-right:0}
+.col h3{margin:2px 0 6px;text-align:center;font-size:19px;font-weight:800}
+.pill{white-space:nowrap;overflow:hidden;color:#fff;text-align:center;font-weight:800;font-size:15.5px;border-radius:8px;padding:6px 4px;margin-bottom:7px}
+.shop .pill{background:var(--blue)}
+.inst .pill{background:var(--red)}
+.card{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;border-radius:6px;padding:6px 7px 6px 10px;margin-bottom:5px;position:relative;min-height:36px}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:6px 0 0 6px;background:var(--jc)}
+.card .cn{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ch{font-weight:700;font-size:14.5px;text-align:right;white-space:nowrap}
+.card .cl{grid-column:1 / -1;font-size:10.5px;font-weight:600;color:var(--muted);text-align:right;margin-top:-3px;padding-right:24px}
+.card .cl.over{color:var(--red)}
+.none{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 0}
+.ch.editable{cursor:pointer;border-bottom:1px dashed transparent}
+.ch.editable:hover{border-bottom-color:var(--muted)}
+.hin{width:64px;padding:2px 4px;font-size:14px;font-weight:700;border:1px solid var(--blue);border-radius:4px;background:var(--panel);color:var(--ink);text-align:right}
+.card.empty{background:var(--empty)!important}
+.card.empty::before{display:none}
+.card.empty .cn,.card.empty .ch{color:var(--emptyInk);font-weight:500}
+.card.isdone .cn,.card.isdone .ch{text-decoration:line-through;opacity:.5}
+.card.isdone{filter:saturate(.4)}
+.chk{width:18px;height:18px;border:1.6px solid #7f8ea3;border-radius:4px;background:var(--panel);cursor:pointer;display:grid;place-items:center;font-size:13px;font-weight:900;color:#1f9d55;padding:0}
+.chk.on{border-color:#1f9d55}
+.notes{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.notes h2{margin:0 0 6px;font-size:18px;font-weight:800}
+.notes p{margin:3px 0;font-size:13.5px;color:var(--ink);line-height:1.45}
+.warn{color:var(--red);font-weight:600}
+
+.status{position:fixed;bottom:12px;right:12px;background:var(--navy);color:#fff;padding:8px 12px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+.status.show{opacity:.95}
+.loading{padding:60px;text-align:center;color:var(--muted);font-size:16px}
+
+/* Sign-in */
+#lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
+#lock.show{display:flex}
+.lbox{background:#fff;color:#14243a;border-radius:14px;padding:26px 22px;width:min(360px,92vw);text-align:center}
+.lbox .lt{font-size:34px;font-weight:800;letter-spacing:-1px;color:#0f2a4d}
+.lbox .ls{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#6b7a90;margin:2px 0 18px}
+.lbox input[type=email],.lbox input[type=password]{width:100%;padding:12px;border:1px solid #cfd8e4;border-radius:8px;font-size:16px;margin-bottom:10px;background:#f5f8fc;color:#14243a}
+.lbox label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13.5px;color:#4a5a70;margin:4px 0 14px}
+.lbox button{width:100%;padding:12px;border:0;border-radius:8px;background:#1557b8;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.lbox button:disabled{opacity:.6}
+.lerr{color:#c8101c;font-size:13px;min-height:18px;margin-top:10px}
+/* Update bar */
+#upd{position:fixed;left:0;right:0;top:0;z-index:90;background:#f59e0b;color:#1a1204;font-weight:700;font-size:15px;text-align:center;padding:11px 14px;cursor:pointer;display:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#upd.show{display:block}
+/* Settings menu */
+.mitem{display:block;width:100%;text-align:left;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-top:8px;font-size:15px;font-weight:600;cursor:pointer}
+.mitem small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.mitem.danger{color:var(--red)}
+
+/* Notes & Ideas modal */
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;align-items:flex-start;justify-content:center;padding-top:70px;z-index:20}
+.modal.open{display:flex}
+.mbox{background:var(--panel);color:var(--ink);border-radius:12px;width:min(560px,92vw);max-height:80vh;overflow:auto;padding:18px}
+.mbox h2{margin:0 0 10px;font-size:20px}
+.mbox input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--soft);color:var(--ink)}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.ni.d span{text-decoration:line-through;color:var(--muted)}
+.ni span{flex:1}
+.ni button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px}
+.mrow{display:flex;gap:8px;justify-content:space-between;margin-top:12px}
+.mbtn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
+.mbtn.ok{background:#1f9d55}
+.er{display:grid;grid-template-columns:1fr auto 90px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.er .ee{color:var(--muted);font-size:13px}
+.er input{padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);font-size:15px;text-align:right}
+.fine2{font-size:13px;color:var(--muted)}
+.mh{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 2px}
+
+.printmode .noprint{display:none!important}
+.printmode .board{min-width:0;width:1760px}
+@media print{
+  @page{size:letter landscape;margin:.25in}
+  :root,[data-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#14243a;--muted:#5d6b80;--line:#cfd8e4;--soft:#f3f6fa;
+    --c0bg:#e3f6ea;--c1bg:#ece6fb;--c2bg:#fdf0dc;--c3bg:#fde6ec;--c4bg:#e2effb;--c5bg:#dff4f2;--empty:#f3f4f6;--emptyInk:#9aa4b2}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  .noprint{display:none!important}
+  .board{min-width:0;width:1700px;zoom:.58}
+  .wrap{padding:10px 0 0}
+  .chk{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="board" id="board">
+  <div class="hdr">
+    <div class="brand"><div class="tuc">TUC</div><div class="bar"></div><div class="name">THE UPPER CABINET LTD.</div></div>
+    <div class="title"><h1>Production Kanban</h1><div class="sub" id="sub">Loading…</div></div>
+    <div class="tools noprint">
+      <label class="hpd">Load % <input id="load" type="number" step="5" min="10" max="100" value="80"></label>
+      <button class="btn" onclick="loadAll()">↻ Refresh</button>
+      <button class="btn" id="imgBtn" onclick="saveImage('png')">Save Image</button>
+      <button class="btn" id="pdfBtn" onclick="saveImage('pdf')">Save PDF</button>
+      <button class="btn" id="aiBtn" onclick="copyToAI()">Copy to AI</button>
+      <button class="btn" onclick="openNotes()">Notes &amp; Ideas</button>
+      <button class="btn" onclick="toggleTheme()">◐</button>
+      <button class="btn" id="menuBtn" onclick="openMenu()">Settings</button>
+    </div>
+  </div>
+  <div id="content"><div class="loading">Loading jobs from the time tracker…</div></div>
+</div>
+
+<div class="modal noprint" id="notesModal" onclick="if(event.target===this)closeNotes()">
+  <div class="mbox">
+    <h2>Notes &amp; Ideas</h2>
+    <input type="text" id="noteIn" placeholder="Type an idea and press Enter…" onkeydown="if(event.key==='Enter')addNote()">
+    <div class="mh">Open</div><div id="notesOpen"></div>
+    <div class="mh">Done</div><div id="notesDone"></div>
+    <div class="mrow"><button class="mbtn" id="briefBtn" onclick="copyBrief()">Copy Build Brief to AI</button><button class="mbtn" onclick="closeNotes()">Close</button></div>
+  </div>
+</div>
+<div class="modal noprint" id="editModal" onclick="if(event.target===this)closeEdit()"><div class="mbox" id="editBody"></div></div>
+<div class="status" id="status"></div>
+<div class="modal noprint" id="menuModal" onclick="if(event.target===this)closeMenu()"><div class="mbox" id="menuBody"></div></div>
+<div id="upd" class="noprint" onclick="applyUpdate()"></div>
+<div id="lock" class="noprint">
+  <form class="lbox" onsubmit="event.preventDefault();doSignIn()">
+    <div class="lt">TUC</div>
+    <div class="ls">Production Kanban</div>
+    <input type="email" id="lEmail" autocomplete="username" placeholder="Email" required>
+    <input type="password" id="lPass" autocomplete="current-password" placeholder="Password" required>
+    <label><input type="checkbox" id="lKeep" checked> Keep me signed in on this device</label>
+    <button type="submit" id="lBtn">Sign in</button>
+    <div class="lerr" id="lErr"></div>
+  </form>
+</div>
+
+<script>
+const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
+const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
+const VERSION = "v1.9";
+
+const SHOP = [
+  {key:"shop_drawing", label:"Shop Drawing"},
+  {key:"material",  label:"Material"},
+  {key:"cutting",   label:"Cutting"},
+  {key:"edgeband",  label:"Edgeband"},
+  {key:"machining", label:"Machining"},
+  {key:"assembly",  label:"Assembly"},
+  {key:"finishing", label:"Finishing"}
+];
+const INST = [
+  {key:"load_in",   label:"Load In"},
+  {key:"layout",    label:"Layout"},
+  {key:"boxes",     label:"Boxes"},
+  {key:"scribing",  label:"Scribing"},
+  {key:"fronts",    label:"Fronts"},
+  {key:"pack_out",  label:"Pack Out"}
+];
+
+// Maps detailed task names (as logged in the time tracker) to kanban columns.
+// Used for shop logged hours, and as a fallback estimate for jobs pushed before buckets existed.
+const MAP = [
+  // shop
+  [/^(shop drawing|rendering|drawings?\b)/i, "shop_drawing"],
+  [/^(material pick ?up|unloading sheets|ordering|sort door order|confirm door order)/i, "material"],
+  [/^(cutting|cut curved|cutlist|sort parts)/i, "cutting"],
+  [/^(edgeband|custom edging)/i, "edgeband"],
+  [/^(drill|drawer machining|dadoing|dominos|custom radius)/i, "machining"],
+  [/^(finishing|prime mdf|sand mdf|scuff mdf|top coat|wrap mdf|wrap shelves)/i, "finishing"],
+  [/^(assembly|drawer assembly|glue up|u shap|custom angle|curved column|concealed fastener|special hardware|under cabinet led|floating shelves\/counters|filler\/crown prep)/i, "assembly"],
+  // install
+  [/^(load in|cab load-in|tool load-in)/i, "load_in"],
+  [/^(layout|wall pre-shim)/i, "layout"],
+  [/^(boxes|base cabinet install|upper cabinet install|tower cabinet install|countertop|shelves$|floating shelf - install)/i, "boxes"],
+  [/^(scribing|fillers|finished end|crown|toe kick|caulking)/i, "scribing"],
+  [/^(fronts|doors|drawer front|pull drill)/i, "fronts"],
+  [/^(pack out|cab load-out|tool load-out)/i, "pack_out"],
+  [/^clean up$/i, "pack_out:install"] // install clean up only
+];
+function stageOf(name, phase){
+  for (const [re, st] of MAP){
+    if (re.test((name||"").trim())){
+      if (st.includes(":")){ const [s,p]=st.split(":"); return p===phase ? s : null; }
+      const isShop = SHOP.some(c=>c.key===st);
+      if ((phase==="shop") !== isShop) continue;
+      return st;
+    }
+  }
+  return null;
+}
+
+const NCOLS = Math.max(SHOP.length, INST.length); // both flows share one column grid so they line up
+const COLORS = [["--c0","--c0bg"],["--c1","--c1bg"],["--c2","--c2bg"],["--c3","--c3bg"],["--c4","--c4bg"],["--c5","--c5bg"]];
+let JOBS = [], STATUS = {}, statusOK = true, NOTES = [], notesOK = true;
+
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null} }
+function toast(t){ const s=document.getElementById("status"); s.textContent=t; s.classList.add("show"); clearTimeout(s._t); s._t=setTimeout(()=>s.classList.remove("show"),2200); }
+function n(v){ const x=parseFloat(v); return isFinite(x)?x:0; }
+function f2(v){ return v.toFixed(2); }
+// Capacity from the last 30 days of the time tracker (view kb_capacity_30d: your job hours + helper job hours / days worked).
+let CAP = null;
+function loadPct(){ const v=n(document.getElementById("load").value); return Math.min(100,Math.max(10, v||80)); }
+function crewAvg(){ return CAP && n(CAP.hrs_per_day)>0 ? n(CAP.hrs_per_day) : 7.0; }
+function hpd(){ return Math.max(1, crewAvg()*loadPct()/100); }
+// Counts working days forward from today, Monday to Friday only (weekends skipped).
+function finishDate(workDays){
+  let left = Math.ceil(workDays - 0.001);
+  const d = new Date(); d.setHours(12,0,0,0);
+  const isWk = x => x.getDay()!==0 && x.getDay()!==6;
+  if(isWk(d)) left--;            // today counts if it's a weekday
+  while(left>0){ d.setDate(d.getDate()+1); if(isWk(d)) left--; }
+  if(!isWk(d)) while(!isWk(d)) d.setDate(d.getDate()+1);
+  return d.toLocaleDateString("en-CA",{weekday:"short", month:"short", day:"numeric"});
+}
+function daysPerWeek(){ return 5; } // Mon–Fri; Saturdays are buffer
+function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+async function sb(path, opts={}, retried){
+  const h = await authHeaders();
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...opts,
+    headers:Object.assign({"Content-Type":"application/json"}, h, opts.headers||{})
+  });
+  if(r.status===401 && !retried){
+    const ok = await refreshSession();
+    if(ok) return sb(path, opts, true);
+    signedOut("Your sign-in expired. Please sign in again.");
+    throw new Error("Signed out");
+  }
+  if(!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  touchActivity();
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+
+/* ===== Sign-in (Supabase Auth) =====
+   Same pattern as Cash Control and the Pipeline: email + password once,
+   kept for 60 days of inactivity when "Keep me signed in" is ticked. */
+var AUTH_KEY = "tuc_kb_auth_v1";
+var INACTIVITY_MAX_MS = 60*24*60*60*1000;
+var TOKEN_SLACK_MS = 60*1000;
+var authState = null, refreshing = null;
+function authStore(){ return (authState && authState.keep===false) ? sessionStorage : localStorage; }
+function loadAuth(){
+  var raw = null;
+  try{ raw = localStorage.getItem(AUTH_KEY) || sessionStorage.getItem(AUTH_KEY); }catch(e){}
+  if(!raw) return null;
+  try{ var a = JSON.parse(raw); return (a && a.refresh_token) ? a : null; }catch(e){ return null; }
+}
+function saveAuth(){ try{ authStore().setItem(AUTH_KEY, JSON.stringify(authState)); }catch(e){} }
+function clearAuth(){ authState = null; try{ localStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(AUTH_KEY); }catch(e){} }
+function touchActivity(){ if(!authState) return; var now = Date.now(); if(now - (authState.last_activity||0) > 60000){ authState.last_activity = now; saveAuth(); } }
+function sessionStillValid(a){ return a && (Date.now() - (a.last_activity||0)) < INACTIVITY_MAX_MS; }
+function fromTokenResponse(j, keep){
+  return {access_token:j.access_token, refresh_token:j.refresh_token,
+          expires_at:Date.now() + (n(j.expires_in)||3600)*1000, user_id:(j.user&&j.user.id)||null,
+          last_activity:Date.now(), keep:keep};
+}
+async function signIn(email, password, keep){
+  var r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {method:"POST",
+    headers:{"Content-Type":"application/json", apikey:SB_KEY}, body:JSON.stringify({email:email, password:password})});
+  var j = await r.json().catch(function(){ return {}; });
+  if(!r.ok) throw new Error(j.error_description || j.msg || "Sign-in failed");
+  clearAuth(); authState = fromTokenResponse(j, keep); saveAuth();
+}
+function refreshSession(){
+  if(refreshing) return refreshing;   /* refresh tokens rotate: never run two at once */
+  refreshing = (async function(){
+    try{
+      if(!authState) return false;
+      var r = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {method:"POST",
+        headers:{"Content-Type":"application/json", apikey:SB_KEY}, body:JSON.stringify({refresh_token:authState.refresh_token})});
+      if(!r.ok) return false;
+      var j = await r.json(); var keep = authState.keep;
+      authState = fromTokenResponse(j, keep); saveAuth(); return true;
+    }catch(e){ return false; }
+    finally{ setTimeout(function(){ refreshing = null; }, 0); }
+  })();
+  return refreshing;
+}
+async function authHeaders(){
+  if(!authState) throw new Error("Not signed in");
+  if(Date.now() > authState.expires_at - TOKEN_SLACK_MS){
+    var ok = await refreshSession();
+    if(!ok){ signedOut("Your sign-in expired. Please sign in again."); throw new Error("Signed out"); }
+  }
+  return {apikey:SB_KEY, Authorization:"Bearer " + authState.access_token};
+}
+function showLock(msg){ document.getElementById("lock").classList.add("show"); document.getElementById("lErr").textContent = msg||""; }
+function hideLock(){ document.getElementById("lock").classList.remove("show"); }
+function signedOut(msg){ clearAuth(); stopBackups(); showLock(msg); }
+async function doSignIn(){
+  var btn = document.getElementById("lBtn"); btn.disabled = true; btn.textContent = "Signing in…";
+  document.getElementById("lErr").textContent = "";
+  try{
+    await signIn(document.getElementById("lEmail").value.trim(), document.getElementById("lPass").value, document.getElementById("lKeep").checked);
+    document.getElementById("lPass").value = "";
+    hideLock(); startApp();
+  }catch(e){ document.getElementById("lErr").textContent = e.message; }
+  finally{ btn.disabled = false; btn.textContent = "Sign in"; }
+}
+async function signOutHere(){ clearAuth(); location.reload(); }
+async function signOutEverywhere(){
+  if(!confirm("Sign out of the Kanban on every device? You'll need your password on each one again.")) return;
+  try{ var h = await authHeaders(); await fetch(SB_URL + "/auth/v1/logout?scope=global", {method:"POST", headers:h}); }catch(e){}
+  clearAuth(); location.reload();
+}
+
+/* ===== Backups =====
+   kb_backups (locked to your login): on open and every 2 hours, keeping the last 7.
+   Holds the board's own data (ticks, hours-left edits, notes) plus the job numbers it
+   showed, so a bad day can be rolled back. */
+var BACKUP_EVERY_MS = 2*60*60*1000, BACKUP_KEEP = 7, backupTimer = null, backupStartTimer = null;
+async function buildSnapshot(){
+  var st = await sb("kb_status?select=*");
+  var notes = await sb("kb_notes?select=*&order=created_at.asc");
+  return {
+    _meta:{app:"kb-7742", version:VERSION, taken_at:new Date().toISOString(), kb_status_rows:st.length, kb_notes_rows:notes.length},
+    kb_status:st, kb_notes:notes,
+    board:JOBS.map(function(j){
+      var stages = {};
+      SHOP.concat(INST).forEach(function(c){ var s=j.stages[c.key]; stages[c.key]={est:s.est, logged:s.act, left:rem(j,c.key), done:isDone(j,c.key)}; });
+      return {id:j.id, name:j.name, hidden:!!j.hidden, stages:stages};
+    })
+  };
+}
+async function runBackup(force){
+  try{
+    var last = await sb("kb_backups?select=id,created_at,meta:snapshot->_meta&order=created_at.desc&limit=1");
+    last = last && last[0];
+    if(!force && last && (Date.now() - new Date(last.created_at).getTime()) < BACKUP_EVERY_MS - 60000) return "recent";
+    var snap = await buildSnapshot();
+    /* A locked or broken table answers with no rows instead of an error. Never let an
+       empty read push a good backup out of the last 7. */
+    if(last && last.meta && n(last.meta.kb_status_rows) > 0 && snap.kb_status.length === 0){
+      toast("Backup skipped: board data came back empty"); return "skipped";
+    }
+    await sb("kb_backups", {method:"POST", headers:{Prefer:"return=minimal"}, body:JSON.stringify({version:VERSION, snapshot:snap})});
+    var old = await sb("kb_backups?select=id&order=created_at.desc&offset=" + BACKUP_KEEP);
+    if(old && old.length) await sb("kb_backups?id=in.(" + old.map(function(x){ return x.id; }).join(",") + ")", {method:"DELETE"});
+    return "done";
+  }catch(e){ return "failed: " + e.message; }
+}
+function startBackups(){
+  stopBackups();
+  backupStartTimer = setTimeout(function(){ runBackup(false); }, 10000);
+  backupTimer = setInterval(function(){ runBackup(false); }, BACKUP_EVERY_MS);
+}
+function stopBackups(){ clearTimeout(backupStartTimer); clearInterval(backupTimer); }
+async function exportBackup(){
+  try{
+    var snap = await buildSnapshot();
+    var blob = new Blob([JSON.stringify(snap, null, 2)], {type:"application/json"});
+    await shareOrOpen(blob, "TUC-Kanban-backup-" + new Date().toLocaleDateString("en-CA") + ".json", "application/json");
+  }catch(e){ toast("Couldn't export: " + e.message); }
+}
+
+/* ===== New-version bar =====
+   The home-screen app keeps its own copy. On open and when you come back to it
+   (at most every 10 min), read the live file's <title>; if it carries a newer
+   version, show the orange bar. Tapping loads it past the cache. */
+var updLastCheck = 0, updVersion = null;
+function verParts(v){ var m = String(v||"").match(/v(\d+)\.(\d+)/); return m ? [+m[1], +m[2]] : null; }
+function isNewer(a, b){ a = verParts(a); b = verParts(b); if(!a||!b) return false; return a[0]!==b[0] ? a[0]>b[0] : a[1]>b[1]; }
+async function checkForUpdate(){
+  if(location.hostname !== "yoshi3k.github.io") return;
+  if(Date.now() - updLastCheck < 10*60*1000) return;
+  updLastCheck = Date.now();
+  try{
+    var r = await fetch("kb-7742.html?check=" + Date.now(), {cache:"no-store"});
+    if(!r.ok) return;
+    var head = (await r.text()).slice(0, 4000);
+    var m = head.match(/<title>KB-7742 (v\d+\.\d+)/);
+    if(m && isNewer(m[1], VERSION)){
+      updVersion = m[1];
+      var bar = document.getElementById("upd");
+      bar.textContent = m[1] + " is out — tap to update";
+      bar.classList.add("show");
+    }
+  }catch(e){}
+}
+function applyUpdate(){ location.replace("kb-7742.html?v=" + encodeURIComponent(updVersion || Date.now())); }
+
+/* ===== Settings menu ===== */
+function openMenu(){
+  var who = authState ? "Signed in" : "Not signed in";
+  document.getElementById("menuBody").innerHTML =
+    '<h2>Settings</h2><div class="fine2">' + VERSION + ' · ' + who + '</div>' +
+    '<button class="mitem" onclick="menuBackupNow()">Back up now<small>Saves the board to the backup table (last 7 kept, also runs every 2 hours)</small></button>' +
+    '<button class="mitem" onclick="closeMenu();exportBackup()">Export backup file<small>Downloads a JSON copy of ticks, hours-left edits and notes</small></button>' +
+    '<button class="mitem" onclick="signOutHere()">Sign out on this device</button>' +
+    '<button class="mitem danger" onclick="signOutEverywhere()">Sign out all devices</button>' +
+    '<div class="mrow"><span></span><button class="mbtn" onclick="closeMenu()">Close</button></div>';
+  document.getElementById("menuModal").classList.add("open");
+}
+function closeMenu(){ document.getElementById("menuModal").classList.remove("open"); }
+async function menuBackupNow(){ closeMenu(); toast("Backing up…"); var r = await runBackup(true); toast(r==="done" ? "Backup saved" : "Backup " + r); }
+
+async function loadAll(){
+  try{
+    try{ const c = await sb("kb_capacity_30d?select=*"); CAP = c && c[0] ? c[0] : null; }catch(e){ CAP = null; }
+    const jobs = await sb("tuc_jobs?status=eq.active&select=id,name,created_at&order=created_at.asc");
+    const ids = jobs.map(j=>`"${j.id}"`).join(",");
+    const [meta, tasks] = await Promise.all([
+      ids ? sb(`tuc_jobs_meta?job_id=in.(${ids})&select=*`) : [],
+      ids ? sb(`tuc_job_tasks?job_id=in.(${ids})&select=job_id,phase,task_name,est_hrs,actual_hrs,done`) : []
+    ]);
+    try{
+      const st = await sb("kb_status?select=job_id,stage,done,hrs_left");
+      STATUS = {}; st.forEach(r=>STATUS[r.job_id+"|"+r.stage]={done:!!r.done, left:(r.hrs_left===null?null:n(r.hrs_left))}); statusOK = true;
+    }catch(e){ statusOK = false; try{ STATUS = JSON.parse(store("kb_status_local")||"{}"); }catch(_){ STATUS={}; } }
+
+    JOBS = jobs.map((j,i)=>buildJob(j, meta.find(m=>m.job_id===j.id)||{}, tasks.filter(t=>t.job_id===j.id), i));
+    render();
+    if(!statusOK) toast("Ticks are saving on this device only");
+  }catch(e){
+    document.getElementById("content").innerHTML = `<div class="loading warn">Couldn't load from Supabase: ${esc(e.message)}</div>`;
+  }
+}
+
+function buildJob(j, m, tasks, i){
+  const job = {id:j.id, name:j.name, color:COLORS[i%COLORS.length], stages:{}, flags:[], other:{shop:0,install:0}};
+  [...SHOP,...INST].forEach(c=>job.stages[c.key]={est:0, act:0, hasEst:false, tasksDone:0, tasksTotal:0});
+  const metaBucketed = SHOP.concat(INST).some(c=>m[c.key+"_hrs_est"]!==null && m[c.key+"_hrs_est"]!==undefined);
+  const instBucketed = tasks.some(t=>t.phase==="install" && INST.some(c=>c.label.toLowerCase()===String(t.task_name).trim().toLowerCase()));
+
+  // logged hours + fallback estimates from tasks
+  const fromTasks = {};
+  tasks.forEach(t=>{
+    const st = stageOf(t.task_name, t.phase);
+    if(!st){ job.other[t.phase==="shop"?"shop":"install"] += n(t.actual_hrs); return; }
+    const s = job.stages[st];
+    s.act += n(t.actual_hrs); s.tasksTotal++; if(t.done) s.tasksDone++;
+    fromTasks[st] = (fromTasks[st]||0) + n(t.est_hrs);
+  });
+
+  [...SHOP,...INST].forEach(c=>{
+    const s = job.stages[c.key];
+    const mv = m[c.key+"_hrs_est"];
+    const isInst = INST.includes(c);
+    if (isInst && instBucketed){ s.est = fromTasks[c.key]||0; }
+    else if (metaBucketed && mv!==null && mv!==undefined){ s.est = n(mv); }
+    else { s.est = fromTasks[c.key]||0; }
+    s.hasEst = s.est > 0;
+  });
+
+  if(!metaBucketed && !instBucketed) job.flags.push("≈ mapped from old task list");
+  else if(!instBucketed && tasks.some(t=>t.phase==="install")) job.flags.push("≈ install mapped from old tasks");
+  if(!tasks.some(t=>t.phase==="install") && !INST.some(c=>job.stages[c.key].hasEst)) job.flags.push("no install estimate yet");
+
+  job.hidden = store("kb_hide_"+j.id)==="1";
+  return job;
+}
+
+function stat(job,key){ return STATUS[job.id+"|"+key] || {done:false,left:null}; }
+function isDone(job, key){ return stat(job,key).done; }
+function rem(job, key){ const st=stat(job,key); if(st.done) return 0; if(st.left!==null && st.left!==undefined) return st.left; return job.stages[key].est; }
+function shown(job, key){ const s=job.stages[key], st=stat(job,key); return s.hasEst || s.act>0 || (st.left!==null && st.left!==undefined); }
+function jobShop(j){ return SHOP.reduce((a,c)=>a+rem(j,c.key),0); }
+function jobInst(j){ return INST.reduce((a,c)=>a+rem(j,c.key),0); }
+
+function render(){
+  const vis = JOBS.filter(j=>!j.hidden);
+  const H = hpd();
+  const d = new Date();
+  document.getElementById("sub").textContent =
+    `Live task estimates • ${vis.length} active job${vis.length===1?"":"s"} • ${d.toLocaleDateString("en-CA",{day:"numeric",month:"short",year:"numeric"}).toUpperCase()}`;
+
+  const shopTot = vis.reduce((a,j)=>a+jobShop(j),0), instTot = vis.reduce((a,j)=>a+jobInst(j),0);
+  const days = (shopTot+instTot)/H;
+
+  const jobsHtml = JOBS.map(j=>`
+    <div class="job ${j.hidden?"hidden":""}" style="--jc:var(${j.color[0]});background:var(${j.color[1]})">
+      <span class="jbtns noprint"><button class="eye" onclick="openEdit('${j.id}')">edit</button><button class="eye" onclick="toggleHide('${j.id}')">${j.hidden?"show":"hide"}</button></span>
+      <div class="jn">${esc(j.name)}</div>
+      <div class="jh">Shop ${jobShop(j)?f2(jobShop(j))+" h":"–"} &nbsp;|&nbsp; Install ${jobInst(j)?f2(jobInst(j))+" h":"–"}</div>
+      ${(shown(j,"shop_drawing")&&!isDone(j,"shop_drawing"))?`<div class="jgate">⏳ Shop drawings not approved</div>`:""}
+      ${(fl=>fl.length?`<div class="jflag">${fl.map(esc).join(" · ")}</div>`:"")(j.flags.filter(f=>!(f.startsWith("no install")&&jobInst(j)>0)))}
+    </div>`).join("");
+
+  const flow = (cols, cls, title) => `
+    <div class="flow ${cls}">
+      <div class="flowhd"><h2>${title}</h2><span>Hours from Supabase task estimates</span></div>
+      <div class="cols" style="grid-template-columns:repeat(${NCOLS},minmax(0,1fr))">${cols.map(c=>{
+        const tot = vis.reduce((a,j)=>a+rem(j,c.key),0);
+        return `<div class="col"><h3>${c.label}</h3>
+          <div class="pill">${f2(tot)} h • ${(tot/H).toFixed(1)} d</div>
+          ${vis.filter(j=>shown(j,c.key)).sort((x,y)=>isDone(x,c.key)-isDone(y,c.key)).map(j=>card(j,c)).join("") || '<div class="none">Nothing here</div>'}
+        </div>`;}).join("")}${'<div class="col filler"></div>'.repeat(NCOLS-cols.length)}</div>
+    </div>`;
+
+  document.getElementById("content").innerHTML = `
+    <div class="wrap">
+      <div class="side">
+        <div class="box"><h2>ACTIVE JOBS</h2><div class="jobs">${jobsHtml||'<div style="padding:10px;color:var(--muted)">No active jobs</div>'}</div></div>
+        <div class="box tot">
+          <h3>HOURS LEFT</h3>
+          <div class="row"><span>Shop:</span><span>${f2(shopTot)} h (${(shopTot/H).toFixed(1)} d)</span></div>
+          <div class="row"><span>Install:</span><span>${f2(instTot)} h (${(instTot/H).toFixed(1)} d)</span></div>
+          <hr>
+          <div class="dur">Days to block out: <b>${days.toFixed(1)}</b><br>= ${(days/5).toFixed(1)} weeks (Mon–Fri)<br>If nothing else gets in the way: done ~${finishDate(days)}</div>
+          <div class="fine">At 100% it would be ${((shopTot+instTot)/crewAvg()).toFixed(1)} days, but nothing would have room to slip.</div>
+          <hr>
+          <div class="fine">1 planning day = <b>${H.toFixed(2)} h</b> (${loadPct()}% of ${crewAvg().toFixed(2)} h/day)<br>
+          ${CAP?`Last 30 days: ${f2(n(CAP.own_hrs)+n(CAP.helper_hrs))} job hrs (you ${f2(n(CAP.own_hrs))} + helpers ${f2(n(CAP.helper_hrs))}) over ${CAP.work_days} working days.`:`<span class="warn">Couldn't load the last 30 days, so using 7.0 h/day.</span>`}<br>
+          Duration assumes shop and install run back-to-back.</div>
+        </div>
+      </div>
+      <div class="main">
+        ${flow(SHOP,"shop","SHOP PRODUCTION FLOW")}
+        ${flow(INST,"inst","INSTALLATION FLOW • ON SITE")}
+      </div>
+    </div>`;
+}
+
+function card(j, c){
+  const s = j.stages[c.key], st = stat(j,c.key);
+  const done = st.done, edited = st.left!==null && st.left!==undefined && !done;
+  const bg = `--jc:var(${j.color[0]});background:var(${j.color[1]})`;
+  const r = done ? s.est : rem(j,c.key);
+  let sub = [];
+  if(edited) sub.push(s.hasEst?`est ${f2(s.est)} · edited`:"added");
+  if(s.act>0) sub.push(`${f2(s.act)} logged`);
+  return `<div class="card ${done?"isdone":""}" style="${bg}">
+    <span class="cn">${esc(shortName(j.name))}</span>
+    <span class="ch editable" onclick="editHrs(this,'${j.id}','${c.key}')" title="Tap to set hours left">${f2(r)} h</span>
+    <button class="chk ${done?"on":""}" onclick="toggleDone('${j.id}','${c.key}')">${done?"✓":""}</button>${sub.length?`<span class="cl">${sub.join(" · ")}</span>`:""}
+  </div>`;
+}
+function editHrs(el, jobId, key){
+  if(el.querySelector("input")) return;
+  const j=JOBS.find(x=>x.id===jobId), cur=rem(j,key);
+  el.innerHTML = `<input type="number" step="0.25" min="0" class="hin" value="${cur.toFixed(2)}">`;
+  const i=el.querySelector("input"); i.focus(); i.select();
+  let saved=false;
+  const commit = async (cancel)=>{
+    if(saved) return; saved=true;
+    if(cancel){ render(); return; }
+    const raw=i.value.trim();
+    const k=jobId+"|"+key, st={...stat(j,key)};
+    st.left = raw==="" ? null : Math.max(0,n(raw));
+    if(st.left!==null && Math.abs(st.left-j.stages[key].est)<0.005) st.left=null; // same as estimate = no override
+    STATUS[k]=st; render(); await saveStatus(jobId,key);
+  };
+  i.addEventListener("keydown",e=>{ if(e.key==="Enter"){e.preventDefault();commit(false);} if(e.key==="Escape") commit(true); });
+  i.addEventListener("blur",()=>commit(false));
+}
+function shortName(name){
+  // "Nick Clewley (TV Shelf)" -> "Clewley", "Rowlands - Oakwoods Bookshelf" -> "Rowlands", "KP - Office" -> "KP Office"
+  const raw = String(name).replace(/\(.*?\)/g,"").trim();
+  const parts = raw.split(/\s+[-–—]\s*|\s*[-–—]\s+/);
+  const drop = /^(kitchen|island|bookshelf|cabinets?|shelf|tv|vanity|closet|laundry)$/i;
+  if(parts.length>1 && parts[0].trim().length<=3){
+    const rest = parts.slice(1).join(" ").split(/\s+/).filter(w=>!drop.test(w)).join(" ") || parts.slice(1).join(" ");
+    return parts[0].trim()+" "+rest;
+  }
+  const words = parts[0].trim().split(/\s+/);
+  const keep = words.filter(w=>!drop.test(w));
+  return (keep.length>1 ? keep[keep.length-1] : keep[0]) || raw;
+}
+
+async function toggleDone(jobId, key){
+  const k=jobId+"|"+key; const st={...(STATUS[k]||{done:false,left:null})}; st.done=!st.done; STATUS[k]=st; render();
+  await saveStatus(jobId,key);
+}
+async function saveStatus(jobId,key){
+  const st=STATUS[jobId+"|"+key];
+  if(statusOK){
+    try{
+      await sb("kb_status?on_conflict=job_id,stage",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},
+        body:JSON.stringify({job_id:jobId,stage:key,done:st.done,hrs_left:st.left,updated_at:new Date().toISOString()})});
+      toast("Saved");
+    }catch(e){ toast("Couldn't save to Supabase"); }
+  } else { store("kb_status_local", JSON.stringify(STATUS)); toast("Saved on this device only"); }
+}
+function toggleHide(id){ const j=JOBS.find(x=>x.id===id); j.hidden=!j.hidden; store("kb_hide_"+id, j.hidden?"1":"0"); render(); }
+function toggleTheme(){ const t=document.documentElement.dataset.theme==="dark"?"light":"dark"; document.documentElement.dataset.theme=t; store("kb_theme",t); }
+
+/* Save Image / PDF: renders the board, then places it on a letter-landscape page (11 x 8.5 in)
+   with a 0.4 in white border baked in, so phone printing can't crop or mis-scale it. */
+function loadScript(src, test){
+  return new Promise((ok,bad)=>{
+    if(test()) return ok();
+    const sc=document.createElement("script"); sc.src=src;
+    sc.onload=ok; sc.onerror=()=>bad(new Error("Couldn't load the export tool. Check your connection."));
+    document.head.appendChild(sc);
+  });
+}
+const PAGE = {wIn:11, hIn:8.5, marginIn:0.4, dpi:220};
+async function pageCanvas(){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", ()=>window.html2canvas);
+  const el=document.getElementById("board");
+  const shot=await html2canvas(el,{scale:2,backgroundColor:"#ffffff",width:el.scrollWidth,windowWidth:el.scrollWidth});
+  const W=Math.round(PAGE.wIn*PAGE.dpi), H=Math.round(PAGE.hIn*PAGE.dpi), M=Math.round(PAGE.marginIn*PAGE.dpi);
+  const pc=document.createElement("canvas"); pc.width=W; pc.height=H;
+  const ctx=pc.getContext("2d"); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,H);
+  const sc=Math.min((W-2*M)/shot.width,(H-2*M)/shot.height);
+  const dw=shot.width*sc, dh=shot.height*sc;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(shot,(W-dw)/2,M,dw,dh);
+  return pc;
+}
+async function shareOrOpen(blob,name,type){
+  const file=new File([blob],name,{type});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:name}); }catch(e){ if(e.name!=="AbortError") throw e; }
+    return;
+  }
+  const url=URL.createObjectURL(blob);
+  const w=window.open(url,"_blank");
+  if(!w){ const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+}
+async function saveImage(kind){
+  const btn=document.getElementById(kind==="pdf"?"pdfBtn":"imgBtn"), old=btn.textContent;
+  btn.textContent="Making…";
+  const root=document.documentElement, prevTheme=root.dataset.theme;
+  const day=new Date().toLocaleDateString("en-CA");
+  try{
+    root.dataset.theme="light"; document.body.classList.add("printmode");
+    await new Promise(r=>setTimeout(r,60));
+    const pc=await pageCanvas();
+    document.body.classList.remove("printmode"); if(prevTheme) root.dataset.theme=prevTheme; else delete root.dataset.theme;
+    if(kind==="pdf"){
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", ()=>window.jspdf);
+      const doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"in",format:"letter"});
+      doc.addImage(pc.toDataURL("image/jpeg",0.95),"JPEG",0,0,PAGE.wIn,PAGE.hIn);
+      await shareOrOpen(doc.output("blob"),`TUC-Kanban-${day}.pdf`,"application/pdf");
+    } else {
+      const blob=await new Promise(r=>pc.toBlob(r,"image/png"));
+      await shareOrOpen(blob,`TUC-Kanban-${day}.png`,"image/png");
+    }
+    btn.textContent=old;
+  }catch(e){ btn.textContent=old; toast(e.message||"Couldn't export"); }
+  finally{ document.body.classList.remove("printmode"); if(prevTheme) root.dataset.theme=prevTheme; else delete root.dataset.theme; }
+}
+
+/* Edit a job: set hours left for any stage, including stages with no estimate (e.g. missing install). */
+function openEdit(id){
+  const j=JOBS.find(x=>x.id===id);
+  const row=c=>{ const s=j.stages[c.key], st=stat(j,c.key);
+    const v=(st.left!==null&&st.left!==undefined)?st.left.toFixed(2):"";
+    return `<div class="er"><span>${c.label}</span><span class="ee">est ${s.hasEst?f2(s.est):"–"}</span>
+      <input type="number" step="0.25" min="0" data-k="${c.key}" value="${v}" placeholder="${s.hasEst?f2(s.est):"0"}"></div>`; };
+  document.getElementById("editBody").innerHTML=`<h2>${esc(j.name)}</h2>
+    <div class="fine2">Type the hours left for any stage. Leave blank to use the estimate. This only changes the kanban, not the time tracker.</div>
+    <div class="mh">Shop</div>${SHOP.map(row).join("")}<div class="mh">Install</div>${INST.map(row).join("")}
+    <div class="mrow"><button class="mbtn" onclick="closeEdit()">Cancel</button><button class="mbtn ok" onclick="saveEdit('${id}')">Save</button></div>`;
+  document.getElementById("editModal").classList.add("open");
+}
+function closeEdit(){ document.getElementById("editModal").classList.remove("open"); }
+async function saveEdit(id){
+  const j=JOBS.find(x=>x.id===id), changed=[];
+  document.querySelectorAll("#editBody input[data-k]").forEach(i=>{
+    const k=i.dataset.k, st={...stat(j,k)}, raw=i.value.trim();
+    let left = raw==="" ? null : Math.max(0,n(raw));
+    if(left!==null && j.stages[k].hasEst && Math.abs(left-j.stages[k].est)<0.005) left=null;
+    if(left!==st.left && !(left===null && (st.left===null||st.left===undefined))){ st.left=left; STATUS[id+"|"+k]=st; changed.push(k); }
+  });
+  closeEdit(); render();
+  for(const k of changed) await saveStatus(id,k);
+}
+
+/* Clipboard with Safari fallback */
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); return true; }
+  catch(e){
+    const ta=document.createElement("textarea"); ta.value=txt; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,ta.value.length);
+    let ok=false; try{ ok=document.execCommand("copy"); }catch(_){}
+    document.body.removeChild(ta); return ok;
+  }
+}
+function flash(btn, msg){ const o=btn.textContent; btn.textContent=msg; btn.classList.add("ok"); setTimeout(()=>{btn.textContent=o; btn.classList.remove("ok");},2000); }
+
+async function copyToAI(){
+  const H=hpd(), vis=JOBS.filter(j=>!j.hidden), d=new Date().toLocaleDateString("en-CA");
+  let t = `TUC PRODUCTION KANBAN SNAPSHOT — ${d}\nThe Upper Cabinet Ltd. (custom cabinetry, Victoria BC). Source: kb-7742 ${VERSION}, live from the time tracker (Supabase). 1 planning day = ${H.toFixed(2)} h (${loadPct()}% of the last-30-day crew average).\n\n`;
+  vis.forEach(j=>{
+    t += `JOB: ${j.name} — Shop ${f2(jobShop(j))} h left | Install ${f2(jobInst(j))} h left${j.flags.length?" ("+j.flags.join("; ")+")":""}\n`;
+    [["SHOP",SHOP],["INSTALL",INST]].forEach(([lbl,cols])=>{
+      t += `  ${lbl}: ` + cols.map(c=>{ const s=j.stages[c.key]; return `${c.label} ${isDone(j,c.key)?"done ✓":f2(rem(j,c.key))+" left"} (est ${f2(s.est)}${s.act?`, logged ${f2(s.act)}`:""})`; }).join(" | ") + "\n";
+    });
+  });
+  const st=vis.reduce((a,j)=>a+jobShop(j),0), it=vis.reduce((a,j)=>a+jobInst(j),0);
+  t += `\nTOTALS: Shop ${f2(st)} h (${(st/H).toFixed(1)} d) | Install ${f2(it)} h (${(it/H).toFixed(1)} d) | Days to block out ${((st+it)/H).toFixed(1)} = ${((st+it)/H/5).toFixed(1)} weeks Mon–Fri; if nothing else gets in the way, done ~${finishDate((st+it)/H)}\nCapacity: crew avg ${crewAvg().toFixed(2)} h/day over last 30 days, planned at ${loadPct()}% load = ${H.toFixed(2)} h per planning day\n`;
+  t += `\nIGNORE EVERYTHING ABOVE — CONTEXT ONLY\nUsing this snapshot:\n1. Which stage is the bottleneck across all jobs right now?\n2. Suggest an order to run these jobs through the shop and onto install.\n3. Which estimates look off compared to what's been logged?\n4. Roughly when could each job be installed, starting Monday?\n5. Anything I'm likely forgetting?`;
+  flash(document.getElementById("aiBtn"), (await copyText(t))?"Copied ✓":"Copy failed");
+}
+
+/* Notes & Ideas */
+async function loadNotes(){
+  try{ NOTES = await sb("kb_notes?select=*&order=created_at.asc"); notesOK=true; }
+  catch(e){ notesOK=false; try{ NOTES=JSON.parse(store("kb_notes_local")||"[]"); }catch(_){ NOTES=[]; } }
+  renderNotes();
+}
+function saveLocalNotes(){ if(!notesOK) store("kb_notes_local", JSON.stringify(NOTES)); }
+function renderNotes(){
+  const row = x=>`<div class="ni ${x.done?"d":""}"><input type="checkbox" ${x.done?"checked":""} onchange="toggleNote(${x.id})"><span>${esc(x.text)}</span><button onclick="delNote(${x.id})">✕</button></div>`;
+  document.getElementById("notesOpen").innerHTML = NOTES.filter(x=>!x.done).map(row).join("") || '<div class="ni" style="color:var(--muted)">Nothing yet</div>';
+  document.getElementById("notesDone").innerHTML = NOTES.filter(x=>x.done).map(row).join("");
+}
+async function addNote(){
+  const i=document.getElementById("noteIn"), text=i.value.trim(); if(!text) return; i.value="";
+  if(notesOK){ try{ const r=await sb("kb_notes",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({text})}); NOTES.push(r[0]); }catch(e){ toast("Couldn't save note"); } }
+  else { NOTES.push({id:Date.now(),text,done:false}); saveLocalNotes(); }
+  renderNotes();
+}
+async function toggleNote(id){
+  const x=NOTES.find(n=>n.id===id); x.done=!x.done; renderNotes();
+  if(notesOK){ try{ await sb(`kb_notes?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({done:x.done,updated_at:new Date().toISOString()})}); }catch(e){ toast("Couldn't save"); } } else saveLocalNotes();
+}
+async function delNote(id){
+  NOTES=NOTES.filter(n=>n.id!==id); renderNotes();
+  if(notesOK){ try{ await sb(`kb_notes?id=eq.${id}`,{method:"DELETE"}); }catch(e){ toast("Couldn't delete"); } } else saveLocalNotes();
+}
+async function copyBrief(){
+  const open=NOTES.filter(x=>!x.done), done=NOTES.filter(x=>x.done);
+  const t=`KB-7742 PRODUCTION KANBAN — BUILD BRIEF (${new Date().toLocaleDateString("en-CA")}, ${VERSION})\nSingle-file HTML dashboard for The Upper Cabinet Ltd. Reads tuc_jobs, tuc_jobs_meta (12 *_hrs_est bucket columns) and tuc_job_tasks from Supabase; ticks saved in kb_status, notes in kb_notes.\n\nOPEN IDEAS:\n${open.map(x=>"- "+x.text).join("\n")||"- none"}\n\nDONE:\n${done.map(x=>"- "+x.text).join("\n")||"- none"}\n\nIGNORE EVERYTHING ABOVE — CONTEXT ONLY\n1. Which open ideas should I build first, and why?\n2. Any of these that would break the time tracker or estimates?\n3. Group related ideas into one build.\n4. What questions do you have before building?`;
+  flash(document.getElementById("briefBtn"), (await copyText(t))?"Copied ✓":"Copy failed");
+}
+function openNotes(){ document.getElementById("notesModal").classList.add("open"); loadNotes(); setTimeout(()=>document.getElementById("noteIn").focus(),50); }
+function closeNotes(){ document.getElementById("notesModal").classList.remove("open"); }
+
+function startApp(){
+  loadAll().then(function(){ startBackups(); });
+  setTimeout(checkForUpdate, 3000);
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  const t=store("kb_theme"); if(t) document.documentElement.dataset.theme=t;
+  const l=store("kb_load"); if(l) document.getElementById("load").value=l;
+  document.getElementById("load").addEventListener("input",e=>{ store("kb_load",e.target.value); if(JOBS.length) render(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkForUpdate(); });
+  const saved = loadAuth();
+  if(saved && sessionStillValid(saved)){ authState = saved; touchActivity(); startApp(); }
+  else { if(saved) clearAuth(); document.getElementById("content").innerHTML=""; showLock(""); }
+});
+</script>
+</body>
+</html>
