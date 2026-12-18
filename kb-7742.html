@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.2 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.3 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -169,7 +169,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .wkbar{background:var(--navy);color:#fff;border-radius:8px;padding:8px 12px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;margin:0 0 6px}
 .wkbar .wkload{font-weight:600;opacity:.85;font-size:13px}
 .wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:14px}
-.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:120px;padding:7px;display:flex;flex-direction:column;gap:5px;cursor:pointer;min-width:0}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;height:132px;padding:7px;display:flex;flex-direction:column;gap:4px;cursor:pointer;min-width:0;overflow:hidden}
 .day.past{opacity:.5}
 .day.today{border:2px solid var(--blue2)}
 .day.blocked{background:#cdeed8;border-color:#22b45a}
@@ -186,13 +186,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .dcap.ov{color:var(--red);font-weight:800}
 .dcap.off{color:#178a45;font-weight:800}
 .dclash{font-size:11px;font-weight:800;color:var(--red)}
-.chip{border-radius:7px;padding:6px 24px 6px 8px;font-size:13px;font-weight:600;line-height:1.3;cursor:grab;position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;border:2px solid transparent;color:#14243a;background:#dce8fb}
-.chip.install{background:#f7dde2}
-.chip.meeting{background:#fde8c8}
+.chip{border-radius:6px;padding:4px 7px;font-size:13px;font-weight:700;line-height:1.25;cursor:grab;position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;border:2px solid transparent;color:#14243a;background:#dce8fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;border-left:4px solid var(--blue)}
+.chip.install{background:#f7dde2;border-left-color:var(--red)}
+.chip.meeting{background:#fde8c8;border-left-color:#e8890c}
 .chip .cj{font-weight:800}
 .chip .cpart{color:#5d6b80;font-weight:600}
 .chip.st-tentative{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 4px,transparent 4px 10px)}
-.chip.st-locked{border-color:#0f2a4d}
+.chip.st-locked{border-color:#0f2a4d;border-left-width:4px}
 .chip.clash{box-shadow:0 0 0 3px #f59e0b}
 .chip.gone{background:#e3e6eb;color:#8a96a8}
 .chip.dragging,.pkg.dragging{opacity:.3}
@@ -221,11 +221,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
   .ptop{cursor:pointer}
   .lgmode{margin-left:0;width:100%}
   .wk{gap:4px}
-  .day{min-height:96px;padding:4px;gap:4px;border-radius:8px}
-  .wk.zoom .day{min-height:200px}
+  .day{padding:4px;gap:3px;border-radius:8px}
   .dhead{font-size:13.5px}
   .dcap{font-size:11.5px}
-  .chip{font-size:11.5px;padding:5px 4px 5px 5px;overflow-wrap:anywhere}
   .chip .ibtn.sm{display:none}
   .wbbar .wbtn{padding:7px 10px;min-height:42px}
   .seg.big button{padding:8px 12px;font-size:14px}
@@ -240,6 +238,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .chip.dim{opacity:.28}
 .chip .cpush{font-size:10.5px;font-weight:700;color:#b45309}
 .rules{line-height:1.6}
+.cmore{font-size:12px;font-weight:800;color:var(--muted);padding:1px 4px;cursor:pointer}
+.dhead{flex-shrink:0}
+.dcap{flex-shrink:0}
+@media(max-width:900px){
+  .day{height:104px}
+  .wk.zoom .day{height:104px}
+  .chip{font-size:11px;padding:3px 4px;white-space:nowrap;overflow-wrap:normal;border-left-width:3px}
+}
+.chip .cx{font-weight:600;color:#5d6b80;font-size:11px}
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
 #lock.show{display:flex}
@@ -342,7 +349,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.2";
+const VERSION = "v2.3";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -993,7 +1000,19 @@ function fh(x){ return String(r2(x)); }
 /* ---------- capacity ----------
    By default the War Board uses the Kanban's planning day (its 30-day average x Load %),
    so both tabs agree. Options can switch to a fixed number. */
-function wbCap(){ return WB.capLinked === false ? WB.cap : Math.max(1, r2(hpd())); }
+var WBCAP = null;   /* kb_wb_capacity view: Daily Log 30-day avg + install/shop day averages */
+function wbCapSrc(){ return WB.capSrc || (WB.capLinked === false ? "own" : "log"); }
+function wbLogAvg(){ return WBCAP && n(WBCAP.avg_prod_per_weekday) > 0 ? r2(n(WBCAP.avg_prod_per_weekday)) : null; }
+function wbCap(){
+  var src = wbCapSrc();
+  if(src === "own") return WB.cap || 5.5;
+  if(src === "kanban") return Math.max(1, r2(hpd()));
+  return wbLogAvg() || Math.max(1, r2(hpd()));
+}
+function wbLoadCap(){
+  if(WBCAP) return;
+  sb("kb_wb_capacity?select=*").then(function(r){ WBCAP = (r && r[0]) || {}; renderWB(); }).catch(function(){ WBCAP = {}; });
+}
 function baseCap(s){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : wbCap(); }
 function dayCap(s){ return WB.blocked[s] ? 0 : baseCap(s); }
 
@@ -1026,6 +1045,16 @@ function wbShort(name){
   if(parts.length > 1 && parts[0].trim().length <= 3) return parts[0].trim() + " " + parts[1].trim();
   return parts[0].trim() || raw;
 }
+
+/* Shorter still for phone cards: "Jason Hartley" -> "Hartley", "Spotswood CV" -> "Spotswood",
+   "KP 2A" stays. */
+function wbTiny(short){
+  var w = String(short || "").split(/\s+/);
+  if(w.length < 2 || w[0].length <= 3) return short;
+  var last = w[w.length-1];
+  return last.length > 3 ? last : w[0];
+}
+function f1(x){ return String(Math.round(x*10)/10); }
 
 /* Matt helper (install only). Planning assumption, never changes the estimate. */
 function helperCalc(solo, h){
@@ -1287,14 +1316,8 @@ function chipHtml(s){
   var p = s.p, sel = WBV.sel && WBV.sel.type === "piece" && WBV.sel.id === p.id;
   var dim = WBV.focus && p.job !== WBV.focus;
   var cls = "chip " + (p.kind || "shop") + " st-" + (p.status || "tentative") + (sel ? " sel" : "") + (s.clash ? " clash" : "") + (p._gone ? " gone" : "") + (dim ? " dim" : "");
-  var part = s.parts > 1 ? ' ' + s.part + '/' + s.parts : '';
-  var lock = p.status === "locked" ? LOCK_SVG : "";
-  var helper = p.helper && p.kind === "install" ? ' +Matt' : "";
-  return '<div class="' + cls + '" data-piece="' + p.id + '">' +
-    '<div class="cj">' + lock + esc(p.short || "?") + '</div>' +
-    '<div class="cs">' + esc(p.lbl || "") + ' \u00b7 ' + fh(s.h) + 'h<span class="cpart">' + part + helper + '</span></div>' +
-    (p._bumped && s.part === 1 ? '<div class="cpush">pushed from ' + dShort(p.start).slice(0, 10) + '</div>' : '') +
-    '<button class="ibtn sm" data-pinfo="' + p.id + '" title="Details">i</button></div>';
+  var tip = (p.short || "") + " \u00b7 " + (p.lbl || "") + " \u00b7 " + fh(s.h) + "h" + (s.parts > 1 ? " (" + s.part + "/" + s.parts + ")" : "") + (p.helper && p.kind === "install" ? " \u00b7 with Matt" : "") + (p._bumped ? " \u00b7 pushed from " + dShort(p.start) : "");
+  return '<div class="' + cls + '" data-piece="' + p.id + '" title="' + esc(tip) + '">' + (p.status === "locked" ? LOCK_SVG : "") + esc(wbIsPhone() ? wbTiny(p.short) : (p.short || "?")) + '</div>';
 }
 
 function dayHtml(d, C){
@@ -1304,8 +1327,25 @@ function dayHtml(d, C){
   var dt = dParse(d);
   var custom = WB.dayCap[d] !== undefined && WB.dayCap[d] !== null && !blocked;
   var head = '<div class="dhead" data-dhead="' + d + '">' + WB_DOW[dt.getDay()] + ' ' + dt.getDate() + (dt.getDate() === 1 ? ' ' + WB_MON[dt.getMonth()] : '') + '</div>';
-  var foot = blocked ? '<div class="dcap off">Off</div>' : '<div class="dcap' + (over ? ' ov' : '') + '">' + fh(D.used) + '/' + fh(cap) + 'h' + (custom ? '*' : '') + '</div>';
-  var body = D.segs.map(chipHtml).join("");
+  var foot = blocked ? '<div class="dcap off">Off</div>' : '<div class="dcap' + (over ? ' ov' : '') + '">' + f1(D.used) + '/' + f1(cap) + 'h' + (custom ? '*' : '') + '</div>';
+  /* one card per job (and shop/install) per day; a combined card opens the day's list.
+     Every day is the same size: show what fits, then "+N more". */
+  var groups = [], gi = {};
+  D.segs.forEach(function(s){
+    var k = (s.p.job || s.p.short) + "|" + (s.p.kind || "shop");
+    if(gi[k] === undefined){ gi[k] = groups.length; groups.push([]); }
+    groups[gi[k]].push(s);
+  });
+  var max = wbIsPhone() ? 3 : 4;
+  var body = groups.slice(0, groups.length > max ? max - 1 : max).map(function(g){
+    if(g.length === 1) return chipHtml(g[0]);
+    var p = g[0].p, dim = WBV.focus && p.job !== WBV.focus, hrs = g.reduce(function(a, s){ return a + s.h; }, 0);
+    var anyLock = g.some(function(s){ return s.p.status === "locked"; }), allTent = g.every(function(s){ return (s.p.status || "tentative") === "tentative"; });
+    var tip = (p.short || "") + " \u00b7 " + g.map(function(s){ return s.p.lbl + " " + fh(s.h) + "h"; }).join(", ");
+    return '<div class="chip ' + (p.kind || "shop") + (allTent ? ' st-tentative' : '') + (dim ? ' dim' : '') + '" data-dhead="' + d + '" title="' + esc(tip) + '">' +
+      (anyLock ? LOCK_SVG : "") + esc(wbIsPhone() ? wbTiny(p.short) : (p.short || "?")) + ' <span class="cx">\u00d7' + g.length + '</span></div>';
+  }).join("");
+  if(groups.length > max) body += '<div class="cmore" data-dhead="' + d + '">+' + (groups.length - max + 1) + ' more</div>';
   if(clash) body = '<div class="dclash">Locked work on a day off</div>' + body;
   return '<div class="' + cls + '" data-day="' + d + '">' + head + body + foot + '</div>';
 }
@@ -1330,6 +1370,7 @@ function renderWB(){
   var el = document.getElementById("wb");
   if(!el || WBV.tab !== "wb") return;
   if(!WB) wbLoad();
+  wbLoadCap();
   if(!JOBS.length){ el.innerHTML = '<div class="loading">Loading jobs\u2026</div>'; return; }
   var y = window.scrollY, C = wbCompute(), phone = wbIsPhone(), mode = phone ? (WBV.mode || "all") : "all";
   var auto = WB.auto !== false;
@@ -1379,8 +1420,8 @@ function wbNav(k){
   wbSave(); renderWB();
 }
 function wbSetWeeks(v){ WB.weeks = Math.max(1, Math.min(12, parseInt(v, 10) || 6)); wbSave(); renderWB(); }
-function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(function(){ WB.cap = r2(x); WB.capLinked = false; }); }
-function wbLinkCap(on){ wbCommit(function(){ WB.capLinked = on; if(!on && !WB.cap) WB.cap = 5.5; }); }
+function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(function(){ WB.cap = r2(x); WB.capSrc = "own"; }); }
+function wbCapFrom(src){ wbCommit(function(){ WB.capSrc = src; if(src === "own" && !WB.cap) WB.cap = 5.5; }); }
 function wbSetAuto(on){ wbCommit(function(){ WB.auto = on; }); }
 function wbOptions(){
   var auto = WB.auto !== false;
@@ -1391,10 +1432,17 @@ function wbOptions(){
     '<div class="fine2">' + (auto ? 'Work fills the free hours left on a day, then carries on into the next open days, so days never go over. Locked work keeps its days and everything else flows around it.'
       : 'Work sits exactly where you drop it, even if that day goes over. Overbooked days turn red.') + '</div>' +
     '<div class="mh">Productive hours per day</div><div class="wbrow">' +
-    '<button class="wbtn' + (WB.capLinked !== false ? ' on' : '') + '" onclick="wbLinkCap(true);wbOptions()">Same as the Kanban (' + fh(r2(hpd())) + 'h)</button>' +
-    '<button class="wbtn' + (WB.capLinked === false ? ' on' : '') + '" onclick="wbLinkCap(false);wbOptions()">My own number</button>' +
-    (WB.capLinked === false ? '<input type="number" step="0.25" min="0.5" max="12" value="' + WB.cap + '" onchange="wbSetCap(this.value);wbOptions()">' : '') + '</div>' +
-    '<div class="fine2">The Kanban\'s planning day is your last 30 days of job hours averaged (' + fh(crewAvg()) + 'h, helpers included) at its Load % (' + loadPct() + '%). Change Load % on the Kanban tab and this follows. Tap a date on the board to change a single day.</div>' +
+    '<button class="wbtn' + (wbCapSrc() === "log" ? ' on' : '') + '" onclick="wbCapFrom(\'log\');wbOptions()">Daily Log 30-day average (' + (wbLogAvg() ? fh(wbLogAvg()) + 'h' : '\u2026') + ')</button>' +
+    '<button class="wbtn' + (wbCapSrc() === "kanban" ? ' on' : '') + '" onclick="wbCapFrom(\'kanban\');wbOptions()">Kanban planning day (' + fh(r2(hpd())) + 'h)</button>' +
+    '<button class="wbtn' + (wbCapSrc() === "own" ? ' on' : '') + '" onclick="wbCapFrom(\'own\');wbOptions()">My own number</button>' +
+    (wbCapSrc() === "own" ? '<input type="number" step="0.25" min="0.5" max="12" value="' + (WB.cap || 5.5) + '" onchange="wbSetCap(this.value);wbOptions()">' : '') + '</div>' +
+    '<div class="fine2">Daily Log average = your Shop + Production hours over the last 30 days \u00f7 the weekdays in them' +
+    (WBCAP && WBCAP.prod_hrs_30d ? ' (' + fh(n(WBCAP.prod_hrs_30d)) + 'h \u00f7 ' + WBCAP.weekdays_30d + ')' : '') + ', the same number as the Daily Log\'s Avg Prod Hrs/Day. Weekend hours count toward it. Tap a date on the board to change a single day.</div>' +
+    (WBCAP && WBCAP.shop_day_avg_90d ? '<div class="mh">Your average day, last 90 days</div><div class="wbinfo">' +
+      '<div><span>Shop days</span><b>' + fh(n(WBCAP.shop_day_avg_90d)) + ' h</b><span>' + WBCAP.shop_days_90d + ' days</span></div>' +
+      '<div><span>Install days</span><b>' + fh(n(WBCAP.install_day_avg_90d)) + ' h</b><span>' + WBCAP.install_days_90d + ' days</span></div>' +
+      '<div><span>Mixed days</span><b>' + fh(n(WBCAP.mixed_day_avg_90d)) + ' h</b><span>' + WBCAP.mixed_days_90d + ' days</span></div></div>' +
+      '<div class="fine2">Shop + Production hours on weekdays you worked. A day counts as install or shop when 60%+ of its hours were that phase.</div>' : '') +
     '<div class="mh">What moves and what doesn\'t</div><div class="fine2 rules">' +
     '<b>Locked</b> and <b>Confirmed</b> work keeps its days. Nothing pushes it.<br>' +
     '<b>Tentative</b> work (striped) takes the free hours that are left, in date order. On the same day, whatever was placed first keeps it.<br>' +
@@ -1553,6 +1601,7 @@ function wbPieceSheet(id){
   var segs = p._segs || [];
   var h = '<h2>' + esc(p.job || "") + '</h2><div class="fine2">' + esc(p.lbl || "") + ' \u00b7 ' + dShort(p.start) + (segs.length > 1 ? ' \u2192 ' + dShort(p._end) : '') + ' \u00b7 ' + segs.length + ' day' + (segs.length === 1 ? '' : 's') + '</div>' +
     (p._gone ? '<div class="fine2 warn">This stage is ticked done (or gone) on the Kanban. It no longer takes any hours.</div>' : '') +
+    (p._bumped ? '<div class="fine2" style="color:#b45309">Pushed from ' + dShort(p.start) + ': that day was already full.</div>' : '') +
     '<div class="mh">Planned hours</div><div class="wbrow"><button class="wbtn" onclick="wbHours(' + id + ',-0.5)">\u22120.5</button>' +
     '<input id="wbHrs" type="number" step="0.25" min="0.25" value="' + fh(p.hours) + '"><button class="wbtn" onclick="wbHours(' + id + ',0.5)">+0.5</button>' +
     '<button class="wbtn" onclick="wbHours(' + id + ',null)">Set</button></div>' +
@@ -1648,7 +1697,7 @@ function wbDaySheet(d){
     '<button class="wbtn" onclick="wbSetDayCap(\'' + d + '\')">Set</button><button class="wbtn" onclick="wbSetDayCap(\'' + d + '\',true)">Use default</button></div>' +
     '<div class="fine2">For appointments, meetings or leaving early. For example, 3 means only three productive hours that day.</div>' +
     '<div class="mh">Availability</div><div class="wbrow"><button class="wbtn' + (WB.blocked[d] ? " on" : "") + '" onclick="wbToggleBlock(\'' + d + '\');wbDaySheet(\'' + d + '\')">' + (WB.blocked[d] ? "Unblock this day" : "Block this day (off)") + '</button></div>' +
-    (D.segs.length ? '<div class="mh">Planned</div>' + D.segs.map(function(s){ return '<div class="ni"><span>' + esc(s.p.short) + ' \u00b7 ' + esc(s.p.lbl) + '</span><b>' + fh(s.h) + 'h</b></div>'; }).join("") : '') +
+    (D.segs.length ? '<div class="mh">Planned</div>' + D.segs.map(function(s){ return '<div class="ni" style="cursor:pointer" onclick="wbPieceSheet(' + s.p.id + ')"><span>' + esc(s.p.short) + ' \u00b7 ' + esc(s.p.lbl) + (s.p.helper && s.p.kind === "install" ? ' \u00b7 with Matt' : '') + (s.p._bumped ? ' \u00b7 pushed' : '') + '</span><b>' + fh(s.h) + 'h</b></div>'; }).join("") : '') +
     '<div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>';
   wbSheet(h);
 }
