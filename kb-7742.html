@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.3 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.4 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -349,7 +349,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.3";
+const VERSION = "v2.4";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -1343,7 +1343,7 @@ function dayHtml(d, C){
     var anyLock = g.some(function(s){ return s.p.status === "locked"; }), allTent = g.every(function(s){ return (s.p.status || "tentative") === "tentative"; });
     var tip = (p.short || "") + " \u00b7 " + g.map(function(s){ return s.p.lbl + " " + fh(s.h) + "h"; }).join(", ");
     return '<div class="chip ' + (p.kind || "shop") + (allTent ? ' st-tentative' : '') + (dim ? ' dim' : '') + '" data-dhead="' + d + '" title="' + esc(tip) + '">' +
-      (anyLock ? LOCK_SVG : "") + esc(wbIsPhone() ? wbTiny(p.short) : (p.short || "?")) + ' <span class="cx">\u00d7' + g.length + '</span></div>';
+      (anyLock ? LOCK_SVG : "") + esc(wbIsPhone() ? wbTiny(p.short) : (p.short || "?")) + (wbIsPhone() ? '' : ' <span class="cx">\u00d7' + g.length + '</span>') + '</div>';
   }).join("");
   if(groups.length > max) body += '<div class="cmore" data-dhead="' + d + '">+' + (groups.length - max + 1) + ' more</div>';
   if(clash) body = '<div class="dclash">Locked work on a day off</div>' + body;
@@ -1360,7 +1360,7 @@ function wbCalendar(C){
     var lbl = WB_MON[a.getMonth()] + ' ' + a.getDate() + '\u2013' + (a.getMonth() === b.getMonth() ? '' : WB_MON[b.getMonth()] + ' ') + b.getDate();
     var wkUsed = 0, wkCap = 0;
     r.forEach(function(d){ wkUsed += C.days[d] ? C.days[d].used : 0; wkCap += dayCap(d); });
-    h += '<div class="wkbar" data-wk="' + o.i + '"><span>' + lbl + '</span><span class="wkload">' + fh(wkUsed) + ' / ' + fh(wkCap) + 'h</span></div>' +
+    h += '<div class="wkbar" data-wk="' + o.i + '"><span>' + lbl + '</span><span class="wkload">' + f1(wkUsed) + ' / ' + f1(wkCap) + 'h</span></div>' +
       '<div class="wk' + (mode === "week" ? ' zoom' : '') + '">' + r.map(function(d){ return dayHtml(d, C); }).join("") + '</div>';
   });
   return h + '</div>';
