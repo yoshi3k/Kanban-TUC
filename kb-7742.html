@@ -3,11 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.5 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.6 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kanban">
+<meta name="application-name" content="TUC Kanban">
 <style>
 :root{
   --navy:#0f2a4d; --navy2:#16365f; --blue:#1557b8; --blue2:#1e66d0; --red:#c8101c; --red2:#d91f2b;
@@ -265,7 +270,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .g2{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .g2h{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--navy);color:#fff;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.6px}
 .g2h div{padding:7px 10px}
-.g2b{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:0}
+.g2b{flex:1;display:grid;touch-action:none;grid-template-columns:repeat(5,minmax(0,1fr));min-height:0}
 .d2{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 5px 4px;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;background:var(--panel)}
 .d2.alt{background:#f1f3f6}
 [data-theme="dark"] .d2.alt{background:#1a2433}
@@ -283,7 +288,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .dn em{font-style:normal;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:auto}
 .dn .mt{background:#f7dde2;color:#9b1c2a}
 .dn .offl{background:#22b45a;color:#fff}
-.cl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin}
+.cl{touch-action:none;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin}
 .cb{height:4px;background:var(--empty);border-radius:2px;position:relative;flex-shrink:0;margin-top:3px}
 .cb i{position:absolute;left:0;top:0;bottom:0;background:#9fb3cc;border-radius:2px}
 .cb.ov i{background:var(--red)}
@@ -308,7 +313,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .ghost2{position:fixed;z-index:9999;pointer-events:none;transform:rotate(-2deg) scale(1.05);box-shadow:0 12px 28px rgba(0,0,0,.35);opacity:.95}
 /* drawer */
 .dr2{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:2px solid var(--navy);box-shadow:0 -6px 20px rgba(0,0,0,.15);transition:transform .2s}
-.dr2.open .drb{max-height:38vh}
+.dr2.open{height:50vh;display:flex;flex-direction:column}
+.dr2.open .drb{flex:1;min-height:0}
 .dr2.peek{transform:translateY(calc(100% - 44px))}
 .drh{display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;cursor:pointer;background:var(--navy);color:#fff}
 .drh b{font-size:16px}
@@ -347,6 +353,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
   .rc .c2{width:108px}
   .rc .c2 .s{display:block;font-size:10px}
 }
+
+.cl.scrolls{touch-action:pan-y}
 
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
@@ -451,7 +459,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.5";
+const VERSION = "v2.6";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -1954,21 +1962,27 @@ function b2Find(id){ for(var i = 0; i < B2.cards.length; i++) if(B2.cards[i].id 
 function b2NextWork(d){ var x = d; while(b2Off(x)) x = dAdd(x, 1); return x; }
 
 /* ---------- view ---------- */
-function b2MonthStart(){
-  var m = B2.month;
-  if(!m){ var t = wbToday(); m = t.slice(0, 7); }
-  return m + "-01";
+/* The board scrolls a week at a time. B2.start = the top week's Monday (null = this week). */
+function b2Start(){ return B2.start || mondayOf(wbToday()); }
+/* weeks that fit: all of them with the drawer shut; with the drawer open (half the screen)
+   as many as fit at a readable height, never fewer than 2 */
+function b2VisWeeks(){
+  if(!B2V.drawer) return B2.weeks;
+  var g = document.querySelector("#b2 .g2"), top = g ? g.getBoundingClientRect().top : 130;
+  var avail = window.innerHeight * 0.5 - top - 34;
+  return Math.max(2, Math.min(B2.weeks, Math.floor(avail / (wbIsPhone() ? 105 : 118))));
 }
 function b2Weeks(){
-  var first = mondayOf(b2MonthStart());
-  var f = dParse(b2MonthStart()); if(f.getDay() === 0 || f.getDay() === 6) first = dAdd(mondayOf(b2MonthStart()), 7);
-  var out = [];
-  for(var w = 0; w < B2.weeks; w++){ var mon = dAdd(first, w*7), r = []; for(var k = 0; k < 5; k++) r.push(dAdd(mon, k)); out.push(r); }
+  var first = b2Start(), out = [], n = b2VisWeeks();
+  for(var w = 0; w < n; w++){ var mon = dAdd(first, w*7), r = []; for(var k = 0; k < 5; k++) r.push(dAdd(mon, k)); out.push(r); }
   return out;
 }
+/* the month named in the bar = the month of the middle of what's on screen */
+function b2MidDay(){ return dAdd(b2Start(), Math.floor(b2VisWeeks() * 7 / 2)); }
 function b2Nav(k){
-  if(k === 0){ B2.month = null; }
-  else { var s = dParse(b2MonthStart()); s.setMonth(s.getMonth() + k); B2.month = dIso(s).slice(0, 7); }
+  if(k === 0) B2.start = null;
+  else B2.start = dAdd(b2Start(), 7 * k);
+  if(B2.start === mondayOf(wbToday())) B2.start = null;
   b2Save(); b2Render();
 }
 var B2_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -1991,13 +2005,13 @@ function b2ChunkHtml(P, i, h){
 }
 
 function b2Grid(M){
-  var weeks = b2Weeks(), month = b2MonthStart().slice(0, 7), today = wbToday();
+  var weeks = b2Weeks(), today = wbToday();
   var h = '<div class="g2"><div class="g2h">' + ["Monday","Tuesday","Wednesday","Thursday","Friday"].map(function(n){ return '<div>' + (wbIsPhone() ? n.slice(0, 3) : n) + '</div>'; }).join("") + '</div>';
   h += '<div class="g2b" style="grid-template-rows:repeat(' + weeks.length + ',minmax(0,1fr))">';
   weeks.forEach(function(r){
     r.forEach(function(d, k){
       var list = M.days[d] || [], cap = b2DayCap(d), used = b2Used(list), off = !!B2.off[d];
-      var over = !off && used > cap + 0.26, other = d.slice(0, 7) !== month;
+      var over = !off && used > cap + 0.26, other = false;
       var pct = cap > 0 ? Math.min(100, used / cap * 100) : 0;
       var dt = dParse(d);
       h += '<div class="d2' + (k % 2 ? ' alt' : '') + (off ? ' off' : '') + (over ? ' over' : '') + (other ? ' other' : '') + (d === today ? ' today' : '') + (d < today ? ' past' : '') + '" data-d2="' + d + '">' +
@@ -2049,13 +2063,14 @@ function b2Render(){
   if(!B2) b2Load();
   wbLoadCap();
   if(!JOBS.length){ el.innerHTML = '<div class="loading">Loading jobs\u2026</div>'; return; }
-  var M = b2Model(), ms = dParse(b2MonthStart());
+  var M = b2Model(), ms = dParse(b2MidDay());
   var ph = wbIsPhone();
   var bar = '<div class="tb2">' +
-    '<button class="wbtn" onclick="b2Nav(-1)">\u2039</button><div class="mo">' + (ph ? B2_MONTHS[ms.getMonth()].slice(0, 3) : B2_MONTHS[ms.getMonth()]) + ' ' + ms.getFullYear() + '</div><button class="wbtn" onclick="b2Nav(1)">\u203A</button>' +
+    '<button class="wbtn" onclick="b2Nav(-1)" title="Back a week">\u25B2</button><button class="wbtn" onclick="b2Nav(1)" title="Ahead a week">\u25BC</button><div class="mo">' + (ph ? B2_MONTHS[ms.getMonth()].slice(0, 3) : B2_MONTHS[ms.getMonth()]) + ' ' + ms.getFullYear() + '</div>' +
     '<button class="wbtn" onclick="b2Nav(0)">' + (ph ? 'Now' : 'Today') + '</button><span class="sp"></span>' +
     '<button class="wbtn" onclick="b2Undo()"' + (B2_HIST.length ? '' : ' disabled') + ' title="Undo">' + (ph ? '\u21B6' : 'Undo') + '</button><button class="wbtn" onclick="b2Redo()"' + (B2_FUT.length ? '' : ' disabled') + ' title="Redo">' + (ph ? '\u21B7' : 'Redo') + '</button>' +
     '<button class="wbtn' + (B2V.block ? ' on blk' : '') + '" onclick="b2Block()">' + (B2V.block ? (ph ? 'Done' : 'Done blocking') : (ph ? 'Off' : 'Days off')) + '</button>' +
+    (!ph && document.fullscreenEnabled ? '<button class="wbtn" onclick="b2Full()" title="Full screen (F11)">' + (document.fullscreenElement ? 'Exit full screen' : 'Full screen') + '</button>' : '') +
     '<button class="wbtn" onclick="b2Options()">\u22EF</button></div>';
   var banner = '';
   if(B2V.block) banner = '<div class="bn2 blk">Tap days to mark them off (green). Tap again to bring them back.</div>';
@@ -2072,8 +2087,8 @@ function b2Fit(){
   var g = document.querySelector("#b2 .g2"), d = document.querySelector("#b2 .dr2");
   if(!g) return;
   var top = g.getBoundingClientRect().top + window.scrollY;
-  var handle = d ? d.querySelector(".drh").offsetHeight : 0;
-  var h = Math.max(320, window.innerHeight - top - handle - 6);
+  var handle = d ? (B2V.drawer ? d.offsetHeight : d.querySelector(".drh").offsetHeight) : 0;
+  var h = Math.max(B2V.drawer ? 200 : 320, window.innerHeight - top - handle - 6);
   g.style.height = h + "px";
 }
 window.addEventListener("resize", function(){ if(WBV.tab === "b2"){ clearTimeout(b2Fit._t); b2Fit._t = setTimeout(b2Render, 120); } });
@@ -2129,7 +2144,59 @@ function b2Wire(root){
     el.addEventListener("pointerdown", b2Down);
   });
   root.onclick = b2Click;
+  /* a day whose cards overflow scrolls its own list with a finger; everywhere else a swipe changes the week */
+  root.querySelectorAll(".g2b .cl").forEach(function(cl){ if(cl.scrollHeight > cl.clientHeight + 2) cl.classList.add("scrolls"); });
+  var gb = root.querySelector(".g2b");
+  if(gb){ gb.addEventListener("wheel", b2Wheel, {passive:false}); gb.addEventListener("pointerdown", b2SwDown); }
 }
+/* ---------- scroll a week at a time: mouse wheel / trackpad, finger swipe, arrow keys ---------- */
+var b2WheelAcc = 0, b2WheelT = 0;
+function b2Wheel(e){
+  if(b2Drag) return;
+  var cl = e.target.closest(".cl");
+  if(cl && cl.scrollHeight > cl.clientHeight + 2){
+    var atTop = cl.scrollTop <= 0, atEnd = cl.scrollTop + cl.clientHeight >= cl.scrollHeight - 1;
+    if((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atEnd)) return;   /* let a full day's list scroll first */
+  }
+  e.preventDefault();
+  var now = Date.now();
+  if(now - b2WheelT > 400) b2WheelAcc = 0;
+  b2WheelAcc += e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+  if(Math.abs(b2WheelAcc) >= 70 && now - b2WheelT > 160){
+    b2WheelT = now; var k = b2WheelAcc > 0 ? 1 : -1; b2WheelAcc = 0; b2Nav(k);
+  }
+}
+var b2Sw = null;
+function b2SwDown(e){
+  if(e.pointerType === "mouse" || b2Drag || e.target.closest(".c2")) return;
+  var gb = e.currentTarget;
+  b2Sw = {gb:gb, sx:e.clientX, sy:e.clientY, dy:0, on:false, rowH:(gb.firstElementChild || gb).offsetHeight || 120};
+  gb.addEventListener("pointermove", b2SwMove); gb.addEventListener("pointerup", b2SwUp); gb.addEventListener("pointercancel", b2SwUp);
+}
+function b2SwMove(e){
+  var S = b2Sw; if(!S) return;
+  var dx = e.clientX - S.sx, dy = e.clientY - S.sy;
+  if(!S.on){
+    if(Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(dx)) return;
+    S.on = true; try{ S.gb.setPointerCapture(e.pointerId); }catch(_){}
+  }
+  S.dy = dy; S.gb.style.transform = "translateY(" + dy + "px)";
+}
+function b2SwUp(e){
+  var S = b2Sw; b2Sw = null; if(!S) return;
+  S.gb.removeEventListener("pointermove", b2SwMove); S.gb.removeEventListener("pointerup", b2SwUp); S.gb.removeEventListener("pointercancel", b2SwUp);
+  S.gb.style.transform = "";
+  if(!S.on || e.type === "pointercancel") return;
+  b2JustDragged = Date.now();               /* a swipe is not a tap on a day */
+  if(Math.abs(S.dy) < 40) return;
+  var n = Math.max(1, Math.round(Math.abs(S.dy) / S.rowH));
+  b2Nav(S.dy < 0 ? n : -n);                 /* swipe up = later weeks, like scrolling a page */
+}
+function b2Full(){
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(function(){ toast("Press F11 for full screen"); });
+}
+document.addEventListener("fullscreenchange", function(){ if(WBV.tab === "b2") setTimeout(b2Render, 60); });
 function b2Down(e){
   if(B2V.block || (e.pointerType === "mouse" && e.button !== 0)) return;
   var el = e.currentTarget;
@@ -2342,6 +2409,9 @@ document.addEventListener("keydown", function(e){
   if(WBV.tab !== "b2" || e.target.closest("input,textarea,select")) return;
   if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); if(e.shiftKey) b2Redo(); else b2Undo(); }
   if(e.key === "Escape"){ B2V.sel = null; B2V.block = false; b2Render(); }
+  if(e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".modal.open")) return;
+  if(e.key === "ArrowDown" || e.key === "PageDown"){ e.preventDefault(); b2Nav(1); }
+  if(e.key === "ArrowUp" || e.key === "PageUp"){ e.preventDefault(); b2Nav(-1); }
 });
 
 </script>
