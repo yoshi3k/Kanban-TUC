@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.4 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.5 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -247,6 +247,107 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
   .chip{font-size:11px;padding:3px 4px;white-space:nowrap;overflow-wrap:normal;border-left-width:3px}
 }
 .chip .cx{font-weight:600;color:#5d6b80;font-size:11px}
+/* ===== Board tab (paper calendar) ===== */
+.b2mode .board{min-width:0;max-width:none}
+.b2mode .kbonly{display:none!important}
+.b2mode .hdr{display:none}
+.b2mode .tabsbar{padding-top:6px}
+#b2{padding:6px 10px 0;user-select:none;-webkit-user-select:none}
+.tb2{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.tb2 .mo{font-size:24px;font-weight:800;min-width:190px;text-align:center;letter-spacing:-.3px}
+.tb2 .sp{flex:1}
+.tb2 .wbtn{min-height:44px;min-width:44px;font-size:15px}
+.wbtn.blk,.wbtn.on.blk{background:#22b45a;border-color:#22b45a;color:#fff}
+.wbtn.sm{min-height:36px;padding:6px 10px;font-size:13px}
+.bn2{background:#b45309;color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:6px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bn2.blk{background:#178a45}
+.bn2 button{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:7px;padding:6px 12px;font-weight:700;cursor:pointer}
+.g2{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.g2h{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--navy);color:#fff;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.6px}
+.g2h div{padding:7px 10px}
+.g2b{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:0}
+.d2{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 5px 4px;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;background:var(--panel)}
+.d2.alt{background:#f1f3f6}
+[data-theme="dark"] .d2.alt{background:#1a2433}
+.d2:nth-child(5n){border-right:0}
+.d2.other .dn span{opacity:.35}
+.d2.past{background-image:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.45))}
+.d2.today .dn span{background:var(--blue2);color:#fff;border-radius:8px;padding:0 7px}
+.d2.off{background:#cfeeda!important}
+[data-theme="dark"] .d2.off{background:#163526!important}
+.d2.over{box-shadow:inset 0 0 0 2px rgba(200,16,28,.55)}
+.d2.hov{box-shadow:inset 0 0 0 3px #f59e0b;background:#fff4dc!important}
+.dn{display:flex;align-items:baseline;gap:6px;flex-shrink:0;margin-bottom:3px}
+.dn span{font-size:26px;font-weight:800;line-height:1.05}
+.dn small{font-size:13px;font-weight:800;color:var(--blue);text-transform:uppercase}
+.dn em{font-style:normal;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:auto}
+.dn .mt{background:#f7dde2;color:#9b1c2a}
+.dn .offl{background:#22b45a;color:#fff}
+.cl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin}
+.cb{height:4px;background:var(--empty);border-radius:2px;position:relative;flex-shrink:0;margin-top:3px}
+.cb i{position:absolute;left:0;top:0;bottom:0;background:#9fb3cc;border-radius:2px}
+.cb.ov i{background:var(--red)}
+.cb u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#5d6b80;opacity:.6}
+/* paper cards */
+.c2{border-radius:6px;padding:4px 7px;cursor:grab;touch-action:none;color:#14243a;border:1.5px solid rgba(0,0,0,.18);box-shadow:0 1px 2px rgba(0,0,0,.12);flex-shrink:0;min-width:0;background:#cfe0fb}
+.c2.k-shop{background:#cfe0fb;border-color:#7fa6e3}
+.c2.k-install{background:#f8d0d6;border-color:#df8a96}
+.c2.k-meeting{background:#fde0b8;border-color:#e8a24a}
+.c2.k-flag{background:#fdf0a6;border-color:#d9c247}
+.c2.tent{border-style:dashed}
+.c2.conf{border-width:2px;border-style:solid;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.c2 .t{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;line-height:1.25}
+.c2 .t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.c2 .t .h{font-weight:800;white-space:nowrap}
+.c2 .t .h i{font-style:normal;font-size:10px;margin-left:2px;color:#9b1c2a}
+.c2 .s{font-size:12px;color:#3d4b60;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c2.sel{outline:3px solid #f59e0b;outline-offset:1px}
+.c2.dim{opacity:.3}
+.c2.gone{opacity:.45;text-decoration:line-through}
+.c2.lifted{opacity:.3}
+.ghost2{position:fixed;z-index:9999;pointer-events:none;transform:rotate(-2deg) scale(1.05);box-shadow:0 12px 28px rgba(0,0,0,.35);opacity:.95}
+/* drawer */
+.dr2{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:2px solid var(--navy);box-shadow:0 -6px 20px rgba(0,0,0,.15);transition:transform .2s}
+.dr2.open .drb{max-height:38vh}
+.dr2.peek{transform:translateY(calc(100% - 44px))}
+.drh{display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;cursor:pointer;background:var(--navy);color:#fff}
+.drh b{font-size:16px}
+.drh span{font-size:13px;opacity:.85}
+.drh .drc{margin-left:auto;opacity:1}
+.drf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.jchips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.jc{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:16px;padding:6px 11px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.jc.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.jc.clr{background:#fff4dc;border-color:#f59e0b}
+.drb{overflow-y:auto;padding:6px 12px 12px}
+.jb{margin:6px 0 10px}
+.jn{font-weight:800;font-size:14px;margin:4px 0}
+.rw{display:flex;align-items:flex-start;gap:10px;padding:4px 0;border-top:1px solid var(--line)}
+.rl{width:150px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px;font-weight:700}
+.rl small{color:var(--muted);font-weight:600}
+.run{align-self:flex-start;border:1.5px dashed var(--navy);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:800;color:var(--navy);cursor:grab;touch-action:none;background:var(--panel)}
+.rc{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.rc .c2{width:150px}
+@media(max-width:900px){
+  #b2{padding:4px 4px 0}
+  .tb2{flex-wrap:nowrap;gap:4px}
+  .tb2 .mo{font-size:16px;min-width:0;flex:0 0 auto;white-space:nowrap}
+  .tb2 .sp{flex:1}
+  .tb2 .wbtn{min-height:38px;min-width:34px;font-size:12px;padding:5px 7px;white-space:nowrap}
+  .g2h{font-size:11px}
+  .g2h div{padding:5px 4px}
+  .d2{padding:2px 3px}
+  .dn span{font-size:17px}
+  .dn em{font-size:9px;padding:0 3px}
+  .c2{padding:2px 3px}
+  .c2 .t{font-size:10.5px;flex-direction:column;gap:0}
+  .c2 .s{display:none}
+  .c2 .t b{white-space:normal;line-height:1.1}
+  .rl{width:96px;font-size:12px}
+  .rc .c2{width:108px}
+  .rc .c2 .s{display:block;font-size:10px}
+}
+
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
 #lock.show{display:flex}
@@ -316,9 +417,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
       <button class="btn" id="menuBtn" onclick="openMenu()">Settings</button>
     </div>
   </div>
-  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button></div>
+  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button><button data-tab="b2" onclick="setTab('b2')">War Board 2</button></div>
   <div id="content"><div class="loading">Loading jobs from the time tracker…</div></div>
   <div id="wb" class="noprint" style="display:none"></div>
+  <div id="b2" class="noprint" style="display:none"></div>
 </div>
 
 <div class="modal noprint" id="notesModal" onclick="if(event.target===this)closeNotes()">
@@ -349,7 +451,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.4";
+const VERSION = "v2.5";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -1011,7 +1113,7 @@ function wbCap(){
 }
 function wbLoadCap(){
   if(WBCAP) return;
-  sb("kb_wb_capacity?select=*").then(function(r){ WBCAP = (r && r[0]) || {}; renderWB(); }).catch(function(){ WBCAP = {}; });
+  sb("kb_wb_capacity?select=*").then(function(r){ WBCAP = (r && r[0]) || {}; wbAfterData(); }).catch(function(){ WBCAP = {}; });
 }
 function baseCap(s){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : wbCap(); }
 function dayCap(s){ return WB.blocked[s] ? 0 : baseCap(s); }
@@ -1737,13 +1839,16 @@ function wbResetAll(){ if(!confirm("Start the War Board over?")) return; wbCommi
 function setTab(t){
   WBV.tab = t; store("kb_tab", t);
   document.body.classList.toggle("wbmode", t === "wb");
-  document.getElementById("content").style.display = t === "wb" ? "none" : "";
+  document.body.classList.toggle("b2mode", t === "b2");
+  document.getElementById("content").style.display = t === "kanban" ? "" : "none";
   document.getElementById("wb").style.display = t === "wb" ? "" : "none";
+  document.getElementById("b2").style.display = t === "b2" ? "" : "none";
   document.querySelectorAll(".tabsbar button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab === t); });
   WBV.sel = null; WBV.block = false;
   if(t === "wb") renderWB();
+  if(t === "b2" && typeof b2Render === "function"){ B2V.sel = null; B2V.block = false; b2Render(); }
 }
-function wbAfterData(){ if(WBV.tab === "wb") renderWB(); }
+function wbAfterData(){ if(WBV.tab === "wb") renderWB(); if(WBV.tab === "b2" && typeof b2Render === "function") b2Render(); }
 var wbResizeT = null, wbWasPhone = null;
 window.addEventListener("resize", function(){
   clearTimeout(wbResizeT);
@@ -1756,7 +1861,487 @@ document.addEventListener("keydown", function(e){
 });
 document.addEventListener("DOMContentLoaded", function(){
   wbLoad(); wbWasPhone = wbIsPhone();
-  if(store("kb_tab") === "wb") setTab("wb");
+  var t0 = store("kb_tab"); if(t0 === "wb" || t0 === "b2") setTab(t0);
+});
+
+</script>
+<script>
+/* =====================================================================
+   BOARD (v2.5) - the paper calendar, digital.
+   A full-screen Mon-Fri month, and small coloured cards you drag onto days.
+   Every Kanban stage is cut into day-sized cards at your hours per day
+   (11h at 5.8h/day = a 5.8h card + a 5.2h card), so each card is one day's
+   work you can put anywhere. The drawer only ever offers the hours the
+   Kanban says are left, minus what is already on the board.
+   Saved on this device only (localStorage "kb_b2_v1"); nothing is written
+   to Supabase or any calendar.
+   ===================================================================== */
+var B2_KEY = "kb_b2_v1";
+var B2 = null;
+var B2V = {sel:null, block:false, drawer:true, kind:"all", job:null, menuOpen:false};
+var B2_HIST = [], B2_FUT = [];
+
+function b2Default(){
+  return {v:1, capSrc:"log", cap:5.5, weeks:5, month:null, seq:1, cards:[], off:{
+    "2026-12-25":1,"2026-12-28":1,"2026-12-29":1,"2026-12-30":1,"2026-12-31":1,"2027-01-01":1}, dayCap:{}, mattDay:{}};
+}
+function b2Load(){ try{ B2 = JSON.parse(localStorage.getItem(B2_KEY)); }catch(e){ B2 = null; } if(!B2 || B2.v !== 1) B2 = b2Default(); }
+function b2Save(){ try{ localStorage.setItem(B2_KEY, JSON.stringify(B2)); }catch(e){} }
+function b2Do(fn){
+  var before = JSON.stringify(B2);
+  if(fn() === false){ B2 = JSON.parse(before); return false; }
+  B2_HIST.push(before); if(B2_HIST.length > 100) B2_HIST.shift(); B2_FUT = [];
+  b2Save(); b2Render(); return true;
+}
+function b2Undo(){ if(!B2_HIST.length) return; B2_FUT.push(JSON.stringify(B2)); B2 = JSON.parse(B2_HIST.pop()); B2V.sel = null; b2Save(); b2Render(); }
+function b2Redo(){ if(!B2_FUT.length) return; B2_HIST.push(JSON.stringify(B2)); B2 = JSON.parse(B2_FUT.pop()); B2V.sel = null; b2Save(); b2Render(); }
+
+/* ---------- capacity ---------- */
+function b2Cap(){
+  if(B2.capSrc === "own") return B2.cap || 5.5;
+  if(B2.capSrc === "kanban") return Math.max(1, r2(hpd()));
+  return wbLogAvg() || 5.5;        /* Daily Log 30-day Avg Prod Hrs/Day, same as the War Board */
+}
+function b2Off(d){ return !dWk(d) || !!B2.off[d]; }
+function b2DayCap(d){ if(b2Off(d)) return 0; var o = B2.dayCap[d]; return (o !== undefined && o !== null) ? o : b2Cap(); }
+
+/* Matt: per card, or "Matt here all day" on a day (applies to that day's install cards). */
+function b2Matt(c){ if(c.kind !== "install") return null; return c.matt || (B2.mattDay[c.day] ? {pct:100, red:30} : null); }
+function b2Elapsed(c){
+  if(c.kind === "flag") return 0;
+  var m = b2Matt(c); return m ? helperCalc(c.hours, m).mine : c.hours;
+}
+
+/* ---------- work from the Kanban, cut into day-sized cards ---------- */
+function b2Packages(){
+  var out = [];
+  JOBS.filter(function(j){ return !j.hidden; }).forEach(function(j){
+    SHOP.concat(INST).forEach(function(c){
+      if(!shown(j, c.key) || isDone(j, c.key)) return;
+      var left = rem(j, c.key); if(left <= 0.01) return;
+      out.push({key:j.id + "|" + c.key, job:j.name, short:wbShort(j.name), stage:c.label,
+        kind:INST.indexOf(c) >= 0 ? "install" : "shop", left:left, color:j.color});
+    });
+  });
+  return out;
+}
+function b2Chunks(total){
+  var cap = b2Cap(), out = [], u = total;
+  while(u > 0.01){ var h = Math.min(cap, u); if(u - h < 0.25) h = u; out.push(r2(h)); u -= h; }
+  return out;
+}
+function b2Model(){
+  var pk = {}, list = b2Packages();
+  list.forEach(function(P){ pk[P.key] = P; P.placed = 0; });
+  B2.cards.forEach(function(c){
+    if(c.pkg && pk[c.pkg]){ pk[c.pkg].placed += c.hours; c.gone = false; }
+    else if(c.pkg){ c.gone = true; }
+  });
+  list.forEach(function(P){ P.unsched = Math.max(0, r2(P.left - P.placed)); P.chunks = b2Chunks(P.unsched); });
+  var days = {};
+  B2.cards.forEach(function(c){ if(c.day){ (days[c.day] = days[c.day] || []).push(c); } });
+  Object.keys(days).forEach(function(d){
+    var rank = {flag:0, meeting:1, install:2, shop:3};
+    days[d].sort(function(a, b){
+      if(rank[a.kind] !== rank[b.kind]) return rank[a.kind] - rank[b.kind];
+      return (a.o || a.id) - (b.o || b.id);
+    });
+  });
+  return {pk:pk, list:list, days:days};
+}
+function b2Used(list){ return (list || []).reduce(function(a, c){ return a + (c.gone ? 0 : b2Elapsed(c)); }, 0); }
+function b2Find(id){ for(var i = 0; i < B2.cards.length; i++) if(B2.cards[i].id === id) return B2.cards[i]; return null; }
+function b2NextWork(d){ var x = d; while(b2Off(x)) x = dAdd(x, 1); return x; }
+
+/* ---------- view ---------- */
+function b2MonthStart(){
+  var m = B2.month;
+  if(!m){ var t = wbToday(); m = t.slice(0, 7); }
+  return m + "-01";
+}
+function b2Weeks(){
+  var first = mondayOf(b2MonthStart());
+  var f = dParse(b2MonthStart()); if(f.getDay() === 0 || f.getDay() === 6) first = dAdd(mondayOf(b2MonthStart()), 7);
+  var out = [];
+  for(var w = 0; w < B2.weeks; w++){ var mon = dAdd(first, w*7), r = []; for(var k = 0; k < 5; k++) r.push(dAdd(mon, k)); out.push(r); }
+  return out;
+}
+function b2Nav(k){
+  if(k === 0){ B2.month = null; }
+  else { var s = dParse(b2MonthStart()); s.setMonth(s.getMonth() + k); B2.month = dIso(s).slice(0, 7); }
+  b2Save(); b2Render();
+}
+var B2_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function b2CardHtml(c, opt){
+  opt = opt || {};
+  var el = b2Elapsed(c), m = b2Matt(c);
+  var sel = B2V.sel && ((B2V.sel.type === "card" && B2V.sel.id === c.id) || (B2V.sel.type === "run" && B2V.sel.ids.indexOf(c.id) >= 0));
+  var dim = B2V.job && c.job !== B2V.job;
+  var hrs = c.kind === "flag" ? "" : '<span class="h">' + fh(el) + 'h' + (m ? '<i>+M</i>' : '') + '</span>';
+  var name = (wbIsPhone() && c.pkg) ? wbTiny(c.short || c.job || "") : (c.short || c.job || "");
+  return '<div class="c2 k-' + c.kind + (c.status === "confirmed" ? ' conf' : ' tent') + (sel ? ' sel' : '') + (dim ? ' dim' : '') + (c.gone ? ' gone' : '') + '" data-card="' + c.id + '">' +
+    '<div class="t"><b>' + esc(name) + '</b>' + hrs + '</div>' +
+    '<div class="s">' + (c.status === "confirmed" ? LOCK_SVG : '') + esc(c.stage || "") + '</div></div>';
+}
+function b2ChunkHtml(P, i, h){
+  var sel = B2V.sel && B2V.sel.type === "chunk" && B2V.sel.pkg === P.key && B2V.sel.i === i;
+  return '<div class="c2 k-' + P.kind + ' tent' + (sel ? ' sel' : '') + '" data-chunk="' + esc(P.key) + '" data-i="' + i + '">' +
+    '<div class="t"><b>' + esc(P.short) + '</b><span class="h">' + fh(h) + 'h</span></div><div class="s">' + esc(P.stage) + '</div></div>';
+}
+
+function b2Grid(M){
+  var weeks = b2Weeks(), month = b2MonthStart().slice(0, 7), today = wbToday();
+  var h = '<div class="g2"><div class="g2h">' + ["Monday","Tuesday","Wednesday","Thursday","Friday"].map(function(n){ return '<div>' + (wbIsPhone() ? n.slice(0, 3) : n) + '</div>'; }).join("") + '</div>';
+  h += '<div class="g2b" style="grid-template-rows:repeat(' + weeks.length + ',minmax(0,1fr))">';
+  weeks.forEach(function(r){
+    r.forEach(function(d, k){
+      var list = M.days[d] || [], cap = b2DayCap(d), used = b2Used(list), off = !!B2.off[d];
+      var over = !off && used > cap + 0.26, other = d.slice(0, 7) !== month;
+      var pct = cap > 0 ? Math.min(100, used / cap * 100) : 0;
+      var dt = dParse(d);
+      h += '<div class="d2' + (k % 2 ? ' alt' : '') + (off ? ' off' : '') + (over ? ' over' : '') + (other ? ' other' : '') + (d === today ? ' today' : '') + (d < today ? ' past' : '') + '" data-d2="' + d + '">' +
+        '<div class="dn"><span>' + dt.getDate() + (dt.getDate() === 1 ? ' <small>' + WB_MON[dt.getMonth()] + '</small>' : '') + '</span>' +
+        (B2.mattDay[d] ? '<em class="mt">Matt</em>' : '') + (off ? '<em class="offl">Off</em>' : '') + '</div>' +
+        '<div class="cl">' + list.map(function(c){ return b2CardHtml(c); }).join("") + '</div>' +
+        (off ? '' : '<div class="cb' + (over ? ' ov' : '') + '"><i style="width:' + pct + '%"></i><u style="left:80%"></u></div>') +
+        '</div>';
+    });
+  });
+  return h + '</div></div>';
+}
+
+function b2Drawer(M){
+  var kind = B2V.kind, job = B2V.job;
+  var list = M.list.filter(function(P){ return P.unsched > 0.01 && (kind === "all" || P.kind === kind) && (!job || P.job === job); });
+  var extras = B2.cards.filter(function(c){ return !c.day && (!job || c.job === job); });
+  var tot = M.list.reduce(function(a, P){ return a + P.unsched; }, 0);
+  var jobs = []; M.list.forEach(function(P){ if(P.unsched > 0.01 && jobs.indexOf(P.job) < 0) jobs.push(P.job); });
+  var h = '<div class="dr2' + (B2V.drawer ? ' open' : '') + (B2V.drawer && B2V.sel ? ' peek' : '') + '" data-drawer="1">' +
+    '<div class="drh" data-dtoggle="1"><b>Unscheduled</b><span>' + fh(tot) + ' h \u00b7 ' + M.list.reduce(function(a, P){ return a + P.chunks.length; }, 0) + ' cards</span><span class="drc">' + (B2V.drawer ? '\u25BC' : '\u25B2') + '</span></div>';
+  if(B2V.drawer){
+    h += '<div class="drf"><div class="seg">' + [["all","All"],["shop","Shop"],["install","Install"]].map(function(k){
+        return '<button class="' + (kind === k[0] ? 'on' : '') + '" data-b2kind="' + k[0] + '">' + k[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="jchips">' + jobs.map(function(n){ return '<button class="jc' + (job === n ? ' on' : '') + '" data-b2job="' + esc(n) + '">' + esc(wbShort(n)) + '</button>'; }).join("") +
+      (job ? '<button class="jc clr" data-b2job="">All jobs</button>' : '') + '</div>' +
+      '<button class="wbtn sm" onclick="b2AddSheet()">+ Meeting / flag / card</button></div><div class="drb">';
+    if(extras.length) h += '<div class="rw"><div class="rl"><b>Added</b></div><div class="rc">' + extras.map(function(c){ return b2CardHtml(c); }).join("") + '</div></div>';
+    var byJob = {}, order = [];
+    list.forEach(function(P){ if(!byJob[P.job]){ byJob[P.job] = []; order.push(P.job); } byJob[P.job].push(P); });
+    order.forEach(function(j){
+      h += '<div class="jb"><div class="jn">' + esc(j) + '</div>';
+      byJob[j].forEach(function(P){
+        h += '<div class="rw"><div class="rl"><span>' + esc(P.stage) + '</span><small>' + fh(P.unsched) + 'h</small>' +
+          (P.chunks.length > 1 ? '<div class="run" data-run="' + esc(P.key) + '" title="Drag to place every card of this stage on days in a row">All ' + P.chunks.length + ' \u21C9</div>' : '') + '</div>' +
+          '<div class="rc">' + P.chunks.map(function(hh, i){ return b2ChunkHtml(P, i, hh); }).join("") + '</div></div>';
+      });
+      h += '</div>';
+    });
+    if(!list.length && !extras.length) h += '<div class="none" style="padding:16px">Nothing left to schedule' + (job || kind !== "all" ? ' with this filter' : '') + '.</div>';
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
+function b2Render(){
+  var el = document.getElementById("b2");
+  if(!el || WBV.tab !== "b2") return;
+  if(!B2) b2Load();
+  wbLoadCap();
+  if(!JOBS.length){ el.innerHTML = '<div class="loading">Loading jobs\u2026</div>'; return; }
+  var M = b2Model(), ms = dParse(b2MonthStart());
+  var ph = wbIsPhone();
+  var bar = '<div class="tb2">' +
+    '<button class="wbtn" onclick="b2Nav(-1)">\u2039</button><div class="mo">' + (ph ? B2_MONTHS[ms.getMonth()].slice(0, 3) : B2_MONTHS[ms.getMonth()]) + ' ' + ms.getFullYear() + '</div><button class="wbtn" onclick="b2Nav(1)">\u203A</button>' +
+    '<button class="wbtn" onclick="b2Nav(0)">' + (ph ? 'Now' : 'Today') + '</button><span class="sp"></span>' +
+    '<button class="wbtn" onclick="b2Undo()"' + (B2_HIST.length ? '' : ' disabled') + ' title="Undo">' + (ph ? '\u21B6' : 'Undo') + '</button><button class="wbtn" onclick="b2Redo()"' + (B2_FUT.length ? '' : ' disabled') + ' title="Redo">' + (ph ? '\u21B7' : 'Redo') + '</button>' +
+    '<button class="wbtn' + (B2V.block ? ' on blk' : '') + '" onclick="b2Block()">' + (B2V.block ? (ph ? 'Done' : 'Done blocking') : (ph ? 'Off' : 'Days off')) + '</button>' +
+    '<button class="wbtn" onclick="b2Options()">\u22EF</button></div>';
+  var banner = '';
+  if(B2V.block) banner = '<div class="bn2 blk">Tap days to mark them off (green). Tap again to bring them back.</div>';
+  else if(B2V.sel){
+    var t = B2V.sel.type === "run" ? "these " + B2V.sel.ids.length + " cards (one per day from where you tap)" : B2V.sel.type === "stage" ? "all of this stage (one card per day)" : "this card";
+    banner = '<div class="bn2">Tap a day to put ' + t + ' there. <button onclick="b2Cancel()">Cancel</button></div>';
+  }
+  el.innerHTML = bar + banner + b2Grid(M) + b2Drawer(M);
+  b2Fit();
+  b2Wire(el);
+}
+/* the calendar fills the screen above the drawer handle */
+function b2Fit(){
+  var g = document.querySelector("#b2 .g2"), d = document.querySelector("#b2 .dr2");
+  if(!g) return;
+  var top = g.getBoundingClientRect().top + window.scrollY;
+  var handle = d ? d.querySelector(".drh").offsetHeight : 0;
+  var h = Math.max(320, window.innerHeight - top - handle - 6);
+  g.style.height = h + "px";
+}
+window.addEventListener("resize", function(){ if(WBV.tab === "b2"){ clearTimeout(b2Fit._t); b2Fit._t = setTimeout(b2Render, 120); } });
+
+/* ---------- placing ---------- */
+function b2PlaceChunk(pkgKey, i, day){
+  var M = b2Model(), P = M.pk[pkgKey]; if(!P || !P.chunks[i]) return;
+  b2Do(function(){ B2.cards.push({id:B2.seq++, pkg:P.key, job:P.job, short:P.short, stage:P.stage, kind:P.kind, hours:P.chunks[i], day:day, status:"tentative", o:Date.now()}); });
+}
+function b2PlaceStage(pkgKey, day){
+  var M = b2Model(), P = M.pk[pkgKey]; if(!P) return;
+  b2Do(function(){
+    var d = b2NextWork(day);
+    P.chunks.forEach(function(h, i){
+      B2.cards.push({id:B2.seq++, pkg:P.key, job:P.job, short:P.short, stage:P.stage, kind:P.kind, hours:h, day:d, status:"tentative", o:Date.now() + i});
+      d = b2NextWork(dAdd(d, 1));
+    });
+  });
+  toast(P.short + " " + P.stage + ": " + P.chunks.length + " cards from " + dShort(b2NextWork(day)));
+}
+function b2Move(id, day){
+  var c = b2Find(id); if(!c) return;
+  if(c.day === day) return b2Render();
+  if(c.status === "confirmed" && !confirm(c.short + " " + c.stage + " is confirmed.\n\nMove it to " + dShort(day) + "?")) return b2Render();
+  b2Do(function(){ var x = b2Find(id); x.day = day; x.o = Date.now(); });
+}
+/* a run: this card and the rest of the same stage after it, one per working day from the drop day */
+function b2RunIds(id){
+  var c = b2Find(id); if(!c || !c.pkg) return [id];
+  return B2.cards.filter(function(x){ return x.pkg === c.pkg && x.day && x.day >= c.day; })
+    .sort(function(a, b){ return a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id; }).map(function(x){ return x.id; });
+}
+function b2MoveRun(ids, day){
+  var cards = ids.map(b2Find).filter(Boolean);
+  if(cards.some(function(c){ return c.status === "confirmed"; }) && !confirm("Some of these cards are confirmed. Move them anyway?")) return b2Render();
+  b2Do(function(){ var d = b2NextWork(day); ids.forEach(function(id){ var x = b2Find(id); x.day = d; x.o = Date.now(); d = b2NextWork(dAdd(d, 1)); }); });
+}
+function b2Unplace(id){
+  var c = b2Find(id); if(!c) return;
+  b2Do(function(){
+    if(c.pkg) B2.cards = B2.cards.filter(function(x){ return x.id !== id; });   /* its hours go back to the drawer */
+    else { b2Find(id).day = null; }                                             /* meetings/flags wait in the drawer */
+  });
+}
+function b2Block(){ B2V.block = !B2V.block; B2V.sel = null; b2Render(); }
+function b2Cancel(){ B2V.sel = null; b2Render(); }
+function b2ToggleOff(d){ if(!dWk(d)) return; b2Do(function(){ if(B2.off[d]) delete B2.off[d]; else B2.off[d] = 1; }); }
+
+/* ---------- drag: touch anywhere on a card, works with finger and mouse ---------- */
+var b2Drag = null, b2JustDragged = 0;
+function b2Wire(root){
+  root.querySelectorAll(".c2[data-card], .c2[data-chunk], .run[data-run]").forEach(function(el){
+    el.addEventListener("pointerdown", b2Down);
+  });
+  root.onclick = b2Click;
+}
+function b2Down(e){
+  if(B2V.block || (e.pointerType === "mouse" && e.button !== 0)) return;
+  var el = e.currentTarget;
+  var what = el.dataset.card ? {type:"card", id:+el.dataset.card} : el.dataset.chunk ? {type:"chunk", pkg:el.dataset.chunk, i:+el.dataset.i} : {type:"stage", pkg:el.dataset.run};
+  b2Drag = {el:el, what:what, sx:e.clientX, sy:e.clientY, on:false, pid:e.pointerId};
+  try{ el.setPointerCapture(e.pointerId); }catch(_){}
+  el.addEventListener("pointermove", b2MoveEv);
+  el.addEventListener("pointerup", b2Up);
+  el.addEventListener("pointercancel", b2Up);
+}
+function b2MoveEv(e){
+  var D = b2Drag; if(!D) return;
+  if(!D.on){
+    if(Math.abs(e.clientX - D.sx) + Math.abs(e.clientY - D.sy) < 7) return;
+    D.on = true;
+    var r = D.el.getBoundingClientRect(), g = D.el.cloneNode(true);
+    g.className += " ghost2"; g.style.width = r.width + "px"; g.style.left = r.left + "px"; g.style.top = r.top + "px";
+    if(D.what.type === "stage") g.textContent = D.el.closest(".rw").querySelector(".rl span").textContent + " \u2014 all cards";
+    document.body.appendChild(g);
+    D.g = g; D.dx = D.sx - r.left; D.dy = D.sy - r.top;
+    D.el.classList.add("lifted");
+    if(D.what.type !== "card" && B2V.drawer){ D.reopen = true; document.querySelector("#b2 .dr2").classList.add("peek"); }
+    if(navigator.vibrate) navigator.vibrate(10);
+  }
+  e.preventDefault();
+  D.g.style.left = (e.clientX - D.dx) + "px"; D.g.style.top = (e.clientY - D.dy) + "px";
+  D.g.style.display = "none"; var under = document.elementFromPoint(e.clientX, e.clientY); D.g.style.display = "";
+  var t = under && (under.closest("[data-d2]") || under.closest("[data-drawer]"));
+  if(D.last && D.last !== t) D.last.classList.remove("hov");
+  if(t){ t.classList.add("hov"); D.last = t; } else D.last = null;
+}
+function b2Up(e){
+  var D = b2Drag; b2Drag = null; if(!D) return;
+  D.el.removeEventListener("pointermove", b2MoveEv); D.el.removeEventListener("pointerup", b2Up); D.el.removeEventListener("pointercancel", b2Up);
+  if(!D.on) return;                      /* a tap: the click handler deals with it */
+  b2JustDragged = Date.now();
+  if(D.g) D.g.remove(); D.el.classList.remove("lifted"); if(D.last) D.last.classList.remove("hov");
+  var under = document.elementFromPoint(e.clientX, e.clientY);
+  var day = under && under.closest("[data-d2]"), drawer = under && under.closest("[data-drawer]");
+  var w = D.what;
+  if(day){
+    var d = day.dataset.d2;
+    if(b2Off(d) && !B2.off[d]) return b2Render();
+    if(w.type === "card") return b2Move(w.id, d);
+    if(w.type === "chunk") return b2PlaceChunk(w.pkg, w.i, d);
+    if(w.type === "stage") return b2PlaceStage(w.pkg, d);
+  }
+  if(drawer && w.type === "card") return b2Unplace(w.id);
+  b2Render();
+}
+function b2Click(e){
+  if(Date.now() - b2JustDragged < 350) return;
+  var t = e.target;
+  if(t.closest("[data-dtoggle]")){ B2V.drawer = !B2V.drawer; return b2Render(); }
+  var k = t.closest("[data-b2kind]"); if(k){ B2V.kind = k.dataset.b2kind; return b2Render(); }
+  var j = t.closest("[data-b2job]"); if(j){ var nm = j.dataset.b2job; B2V.job = (!nm || B2V.job === nm) ? null : nm; return b2Render(); }
+  var day = t.closest("[data-d2]");
+  if(B2V.block){ if(day) b2ToggleOff(day.dataset.d2); return; }
+  if(B2V.sel){
+    var S = B2V.sel; B2V.sel = null;
+    if(day){
+      var d = day.dataset.d2;
+      if(S.type === "card") return b2Move(S.id, d);
+      if(S.type === "chunk") return b2PlaceChunk(S.pkg, S.i, d);
+      if(S.type === "stage") return b2PlaceStage(S.pkg, d);
+      if(S.type === "run") return b2MoveRun(S.ids, d);
+    }
+    if(t.closest("[data-drawer]") && S.type === "card") return b2Unplace(S.id);
+    return b2Render();
+  }
+  var card = t.closest("[data-card]"); if(card) return b2CardSheet(+card.dataset.card);
+  var ch = t.closest("[data-chunk]"); if(ch){ B2V.sel = {type:"chunk", pkg:ch.dataset.chunk, i:+ch.dataset.i}; return b2Render(); }
+  var run = t.closest("[data-run]"); if(run){ B2V.sel = {type:"stage", pkg:run.dataset.run}; return b2Render(); }
+  if(day) return b2DaySheet(day.dataset.d2);
+}
+
+/* ---------- card / day sheets (details hidden until you tap) ---------- */
+function b2CardSheet(id){
+  var c = b2Find(id); if(!c) return;
+  var m = b2Matt(c), R = m ? helperCalc(c.hours, m) : null;
+  var same = B2.cards.filter(function(x){ return x.id !== id && x.pkg && x.pkg === c.pkg; });
+  var sameDay = same.filter(function(x){ return x.day === c.day; });
+  var run = c.day ? b2RunIds(id) : [];
+  var h = '<h2>' + esc(c.job || c.short) + '</h2><div class="fine2">' + esc(c.stage || "") + ' \u00b7 ' + ({shop:"Shop", install:"Install", meeting:"Meeting / errand", flag:"Flag / delivery"}[c.kind]) +
+    (c.day ? ' \u00b7 ' + dShort(c.day) : ' \u00b7 not on the calendar') + '</div>';
+  if(c.kind !== "flag"){
+    h += '<div class="mh">Hours on this card</div><div class="wbrow"><button class="wbtn" onclick="b2Hrs(' + id + ',-0.5)">\u22120.5</button>' +
+      '<input id="b2h" type="number" step="0.25" min="0.25" value="' + fh(c.hours) + '"><button class="wbtn" onclick="b2Hrs(' + id + ',0.5)">+0.5</button>' +
+      '<button class="wbtn" onclick="b2Hrs(' + id + ',null)">Set</button></div>';
+    if(c.pkg) h += '<div class="fine2">Labour hours. Taking hours off a card puts them back in the drawer; adding hours takes them from it.</div>';
+    h += '<div class="wbrow"><button class="wbtn" onclick="b2Split(' + id + ')">Split in two</button>' +
+      (sameDay.length ? '<button class="wbtn" onclick="b2Join(' + id + ')">Join with the other ' + esc(c.stage) + ' card' + (sameDay.length > 1 ? 's' : '') + ' on this day</button>' : '') +
+      (same.length ? '<button class="wbtn" onclick="b2JoinNext(' + id + ')">Join with the next ' + esc(c.stage) + ' card</button>' : '') + '</div>';
+  }
+  if(run.length > 1) h += '<div class="wbrow"><button class="wbtn" onclick="wbClose();B2V.sel={type:\'run\',ids:' + JSON.stringify(run) + '};b2Render()">Move this and the ' + (run.length - 1) + ' ' + esc(c.stage) + ' card' + (run.length > 2 ? 's' : '') + ' after it together</button></div>';
+  if(c.kind === "install"){
+    var mm = c.matt || {pct:100, red:30};
+    h += '<div class="mh">Matt helping</div><label class="wbrow"><input type="checkbox" id="b2m"' + (c.matt ? ' checked' : '') + ' onchange="b2SetMatt(' + id + ')"> On this card' +
+      (B2.mattDay[c.day] && !c.matt ? ' <span class="fine2">(already on: Matt is here all day)</span>' : '') + '</label>' +
+      '<div class="wbrow"><span class="fine2">for</span><input id="b2mp" type="number" min="0" max="100" step="5" value="' + mm.pct + '" onchange="b2SetMatt(' + id + ')"><span class="fine2">% of it, saving</span>' +
+      '<input id="b2mr" type="number" min="0" max="95" step="5" value="' + mm.red + '" onchange="b2SetMatt(' + id + ')"><span class="fine2">% of the time</span></div>' +
+      (R ? '<div class="wbinfo"><div><span>Labour (estimate)</span><b>' + fh(c.hours) + ' h</b></div><div><span>Elapsed on the calendar</span><b>' + fh(R.mine) + ' h</b></div>' +
+        '<div><span>Matt\'s hours</span><b>' + fh(R.matt) + ' h</b></div><div><span>Your time freed</span><b>' + fh(R.freed) + ' h</b></div></div>' : '') +
+      '<div class="fine2">A planning guess. It doesn\'t change the estimate or logged hours.</div>';
+  }
+  h += '<div class="mh">Status</div><div class="wbrow">' +
+    '<button class="wbtn' + (c.status !== "confirmed" ? ' on' : '') + '" onclick="b2Status(' + id + ',\'tentative\')">Tentative (pencilled in)</button>' +
+    '<button class="wbtn' + (c.status === "confirmed" ? ' on' : '') + '" onclick="b2Status(' + id + ',\'confirmed\')">' + LOCK_SVG + 'Confirmed</button></div>' +
+    '<div class="mrow"><span>' +
+    (c.pkg ? '<button class="mbtn" onclick="wbClose();b2Unplace(' + id + ')">Back to the drawer</button>'
+           : (c.day ? '<button class="mbtn" onclick="wbClose();b2Unplace(' + id + ')">Off the calendar</button> ' : '') + '<button class="mbtn" onclick="b2Delete(' + id + ')">Delete</button>') +
+    '</span><span><button class="mbtn" onclick="wbClose()">Close</button> <button class="mbtn ok" onclick="wbClose();B2V.sel={type:\'card\',id:' + id + '};b2Render()">Move it</button></span></div>';
+  wbSheet(h);
+}
+function b2Hrs(id, delta){
+  var c = b2Find(id); if(!c) return;
+  var v = delta === null ? n(document.getElementById("b2h").value) : c.hours + delta;
+  v = Math.max(0.25, r2(v));
+  if(c.pkg){ var M = b2Model(), P = M.pk[c.pkg]; if(P && v - c.hours > P.unsched + 0.01){ toast("Only " + fh(P.unsched) + "h of " + c.stage + " left to give it"); v = r2(c.hours + P.unsched); } }
+  b2Do(function(){ b2Find(id).hours = v; }); b2CardSheet(id);
+}
+function b2Split(id){
+  var c = b2Find(id); if(!c || c.hours < 0.5) return;
+  b2Do(function(){ var x = b2Find(id), a = r2(Math.round(x.hours * 2) / 4); var b = r2(x.hours - a); x.hours = a;
+    B2.cards.push({id:B2.seq++, pkg:x.pkg, job:x.job, short:x.short, stage:x.stage, kind:x.kind, hours:b, day:x.day, status:x.status, matt:x.matt, o:Date.now()}); });
+  wbClose(); toast("Split. Drag either half to another day.");
+}
+function b2Join(id){
+  b2Do(function(){ var c = b2Find(id); var others = B2.cards.filter(function(x){ return x.id !== id && x.pkg === c.pkg && x.day === c.day; });
+    others.forEach(function(x){ c.hours = r2(c.hours + x.hours); }); B2.cards = B2.cards.filter(function(x){ return others.indexOf(x) < 0; }); });
+  wbClose(); toast("Joined");
+}
+function b2JoinNext(id){
+  b2Do(function(){ var c = b2Find(id);
+    var nx = B2.cards.filter(function(x){ return x.id !== id && x.pkg === c.pkg && (x.day || "9") >= (c.day || ""); }).sort(function(a, b){ return (a.day || "9") < (b.day || "9") ? -1 : 1; })[0];
+    if(!nx) return false; c.hours = r2(c.hours + nx.hours); B2.cards = B2.cards.filter(function(x){ return x !== nx; }); });
+  wbClose(); toast("Joined");
+}
+function b2Status(id, s){ b2Do(function(){ b2Find(id).status = s; }); b2CardSheet(id); }
+function b2SetMatt(id){
+  var on = document.getElementById("b2m").checked, p = n(document.getElementById("b2mp").value), r = n(document.getElementById("b2mr").value);
+  b2Do(function(){ b2Find(id).matt = on ? {pct:Math.min(100, Math.max(0, p)), red:Math.min(95, Math.max(0, r))} : null; }); b2CardSheet(id);
+}
+function b2Delete(id){ b2Do(function(){ B2.cards = B2.cards.filter(function(x){ return x.id !== id; }); }); wbClose(); }
+
+function b2DaySheet(d){
+  var M = b2Model(), list = M.days[d] || [], cap = b2DayCap(d), used = b2Used(list), o = B2.dayCap[d];
+  var h = '<h2>' + dShort(d) + '</h2><div class="fine2">' + (B2.off[d] ? 'Off (unavailable)' : fh(used) + ' of ' + fh(cap) + ' h used \u00b7 80% target is ' + fh(cap * 0.8) + ' h') + '</div>' +
+    '<div class="wbrow"><button class="wbtn' + (B2.off[d] ? ' on blk' : '') + '" onclick="b2ToggleOff(\'' + d + '\');b2DaySheet(\'' + d + '\')">' + (B2.off[d] ? 'Bring this day back' : 'Day off / unavailable') + '</button>' +
+    '<button class="wbtn' + (B2.mattDay[d] ? ' on' : '') + '" onclick="b2MattDay(\'' + d + '\')">' + (B2.mattDay[d] ? 'Matt here all day \u2713' : 'Matt here all day') + '</button></div>' +
+    '<div class="mh">Productive hours this day</div><div class="wbrow"><input id="b2dc" type="number" step="0.25" min="0" max="12" value="' + (o !== undefined && o !== null ? o : '') + '" placeholder="' + fh(b2Cap()) + ' (normal)">' +
+    '<button class="wbtn" onclick="b2SetDayCap(\'' + d + '\')">Set</button><button class="wbtn" onclick="b2SetDayCap(\'' + d + '\',true)">Normal</button></div>' +
+    '<div class="fine2">For appointments, errands or leaving early.</div>' +
+    (list.length ? '<div class="mh">On this day</div>' + list.map(function(c){
+      var m = b2Matt(c);
+      return '<div class="ni" style="cursor:pointer" onclick="b2CardSheet(' + c.id + ')"><span>' + esc(c.short || c.job) + ' \u00b7 ' + esc(c.stage || "") + (m ? ' \u00b7 with Matt' : '') + (c.status === "confirmed" ? ' \u00b7 confirmed' : '') + '</span><b>' +
+        (c.kind === "flag" ? 'flag' : fh(b2Elapsed(c)) + 'h' + (m ? ' <small>(' + fh(c.hours) + ' labour)</small>' : '')) + '</b></div>'; }).join("") : '') +
+    '<div class="mrow"><button class="mbtn" onclick="b2AddSheet(\'' + d + '\')">+ Add a card here</button><button class="mbtn" onclick="wbClose()">Close</button></div>';
+  wbSheet(h);
+}
+function b2MattDay(d){ b2Do(function(){ if(B2.mattDay[d]) delete B2.mattDay[d]; else B2.mattDay[d] = 1; }); b2DaySheet(d); }
+function b2SetDayCap(d, reset){
+  var v = document.getElementById("b2dc").value.trim();
+  b2Do(function(){ if(reset || v === "") delete B2.dayCap[d]; else B2.dayCap[d] = Math.max(0, Math.min(12, r2(n(v)))); }); b2DaySheet(d);
+}
+function b2AddSheet(day){
+  wbSheet('<h2>Add a card</h2><div class="fine2">' + (day ? 'Goes on ' + dShort(day) + '.' : 'Waits in the drawer until you drag it onto a day.') + '</div>' +
+    '<div class="mh">Type</div><div class="wbrow" id="b2k">' +
+    '<button class="wbtn on" data-k="meeting">Meeting / errand</button><button class="wbtn" data-k="flag">Flag / delivery</button><button class="wbtn" data-k="shop">Shop</button><button class="wbtn" data-k="install">Install</button></div>' +
+    '<div class="mh">What</div><input type="text" id="b2n" placeholder="e.g. Doors arrive, Site meeting, Countertops">' +
+    '<div class="mh">Job (optional)</div><input type="text" id="b2j" placeholder="e.g. KP - 2A">' +
+    '<div class="mh">Hours</div><input type="number" id="b2hh" step="0.25" min="0" value="1"><div class="fine2">Flags take no hours.</div>' +
+    '<div class="mrow"><button class="mbtn" onclick="wbClose()">Cancel</button><button class="mbtn ok" onclick="b2AddSave(' + (day ? '\'' + day + '\'' : 'null') + ')">Add</button></div>');
+  document.querySelectorAll("#b2k .wbtn").forEach(function(b){ b.onclick = function(){ document.querySelectorAll("#b2k .wbtn").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); }; });
+}
+function b2AddSave(day){
+  var k = document.querySelector("#b2k .wbtn.on").dataset.k, name = document.getElementById("b2n").value.trim(), job = document.getElementById("b2j").value.trim();
+  var hrs = k === "flag" ? 0 : Math.max(0, r2(n(document.getElementById("b2hh").value)));
+  if(!name){ toast("Give it a name"); return; }
+  b2Do(function(){ B2.cards.push({id:B2.seq++, pkg:null, job:job || name, short:job ? wbShort(job) : name, stage:job ? name : "", kind:k, hours:hrs, day:day || null, status:"tentative", o:Date.now()}); });
+  wbClose();
+}
+function b2Options(){
+  var src = B2.capSrc || "log", tent = B2.cards.filter(function(c){ return c.day && c.status !== "confirmed"; }).length;
+  wbSheet('<h2>Board</h2>' +
+    '<div class="mh">Hours per day (how big a day-card is)</div><div class="wbrow">' +
+    '<button class="wbtn' + (src === "log" ? ' on' : '') + '" onclick="b2CapFrom(\'log\')">Daily Log average (' + (wbLogAvg() ? fh(wbLogAvg()) : '\u2026') + 'h)</button>' +
+    '<button class="wbtn' + (src === "kanban" ? ' on' : '') + '" onclick="b2CapFrom(\'kanban\')">Kanban (' + fh(r2(hpd())) + 'h)</button>' +
+    '<button class="wbtn' + (src === "own" ? ' on' : '') + '" onclick="b2CapFrom(\'own\')">My own</button>' +
+    (src === "own" ? '<input type="number" step="0.25" min="1" max="12" value="' + (B2.cap || 5.5) + '" onchange="b2SetCap(this.value)">' : '') + '</div>' +
+    '<div class="fine2">Cards already on the calendar keep their hours. Only cards still in the drawer get re-cut. The thin line on each day marks 80% of it, your customer-committed target.</div>' +
+    '<div class="mh">Weeks shown</div><div class="wbrow">' + [4,5,6].map(function(w){ return '<button class="wbtn' + (B2.weeks === w ? ' on' : '') + '" onclick="b2Weeks_(' + w + ')">' + w + '</button>'; }).join("") + '</div>' +
+    '<div class="mh">Ready?</div><button class="mitem" onclick="b2ConfirmAll()">Confirm the schedule<small>Turns all ' + tent + ' pencilled-in card' + (tent === 1 ? '' : 's') + ' into confirmed. Nothing goes to any calendar.</small></button>' +
+    '<button class="mitem" onclick="b2Clear()">Clear the calendar<small>Every card back in the drawer. Keeps days off. Undo works.</small></button>' +
+    '<div class="fine2" style="margin-top:10px">Saved automatically on this device. The War Board tab is untouched, so you can compare the two.</div>' +
+    '<div class="mrow"><button class="mbtn" onclick="openMenu()">Account &amp; backups</button><button class="mbtn" onclick="wbClose()">Close</button></div>');
+}
+function b2CapFrom(s){ b2Do(function(){ B2.capSrc = s; }); b2Options(); }
+function b2SetCap(v){ var x = n(v); if(x <= 0) return; b2Do(function(){ B2.cap = r2(x); B2.capSrc = "own"; }); b2Options(); }
+function b2Weeks_(w){ B2.weeks = w; b2Save(); b2Render(); b2Options(); }
+function b2ConfirmAll(){
+  var n0 = B2.cards.filter(function(c){ return c.day && c.status !== "confirmed"; }).length;
+  if(!n0){ toast("Nothing pencilled in"); return; }
+  if(!confirm("Confirm all " + n0 + " pencilled-in cards?\n\nThis only marks them confirmed on this board.")) return;
+  b2Do(function(){ B2.cards.forEach(function(c){ if(c.day) c.status = "confirmed"; }); }); wbClose(); toast(n0 + " cards confirmed");
+}
+function b2Clear(){ b2Do(function(){ B2.cards = B2.cards.filter(function(c){ return !c.pkg; }); B2.cards.forEach(function(c){ c.day = null; }); }); wbClose(); toast("Calendar cleared. Undo brings it back."); }
+
+document.addEventListener("keydown", function(e){
+  if(WBV.tab !== "b2" || e.target.closest("input,textarea,select")) return;
+  if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); if(e.shiftKey) b2Redo(); else b2Undo(); }
+  if(e.key === "Escape"){ B2V.sel = null; B2V.block = false; b2Render(); }
 });
 
 </script>
