@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.6 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.7 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -314,9 +314,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 /* drawer */
 .dr2{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:2px solid var(--navy);box-shadow:0 -6px 20px rgba(0,0,0,.15);transition:transform .2s}
 .dr2.open{height:50vh;display:flex;flex-direction:column}
+.b2rz .dr2{transition:none}
+.b2rz,.b2rz *{cursor:ns-resize!important;user-select:none}
 .dr2.open .drb{flex:1;min-height:0}
 .dr2.peek{transform:translateY(calc(100% - 44px))}
-.drh{display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;cursor:pointer;background:var(--navy);color:#fff}
+.drh{position:relative;touch-action:none;display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;cursor:ns-resize;background:var(--navy);color:#fff}
 .drh b{font-size:16px}
 .drh span{font-size:13px;opacity:.85}
 .drh .drc{margin-left:auto;opacity:1}
@@ -355,6 +357,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 }
 
 .cl.scrolls{touch-action:pan-y}
+.drh .grip{position:absolute;left:50%;top:7px;width:64px;height:5px;margin-left:-32px;border-radius:3px;background:rgba(255,255,255,.55)}
+.drh .grip::after{content:'';position:absolute;left:12px;right:12px;top:9px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
 
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
@@ -459,7 +463,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.6";
+const VERSION = "v2.7";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -1893,6 +1897,7 @@ function b2Default(){
   return {v:1, capSrc:"log", cap:5.5, weeks:5, month:null, seq:1, cards:[], off:{
     "2026-12-25":1,"2026-12-28":1,"2026-12-29":1,"2026-12-30":1,"2026-12-31":1,"2027-01-01":1}, dayCap:{}, mattDay:{}};
 }
+var B2DRH = (function(){ try{ var v = parseFloat(localStorage.getItem("kb_b2_drh")); return v >= 0.15 && v <= 0.85 ? v : 0.5; }catch(e){ return 0.5; } })();
 function b2Load(){ try{ B2 = JSON.parse(localStorage.getItem(B2_KEY)); }catch(e){ B2 = null; } if(!B2 || B2.v !== 1) B2 = b2Default(); }
 function b2Save(){ try{ localStorage.setItem(B2_KEY, JSON.stringify(B2)); }catch(e){} }
 function b2Do(fn){
@@ -1969,8 +1974,8 @@ function b2Start(){ return B2.start || mondayOf(wbToday()); }
 function b2VisWeeks(){
   if(!B2V.drawer) return B2.weeks;
   var g = document.querySelector("#b2 .g2"), top = g ? g.getBoundingClientRect().top : 130;
-  var avail = window.innerHeight * 0.5 - top - 34;
-  return Math.max(2, Math.min(B2.weeks, Math.floor(avail / (wbIsPhone() ? 105 : 118))));
+  var avail = window.innerHeight * (1 - B2DRH) - top - 34;
+  return Math.max(1, Math.min(B2.weeks, Math.floor(avail / (wbIsPhone() ? 105 : 118))));
 }
 function b2Weeks(){
   var first = b2Start(), out = [], n = b2VisWeeks();
@@ -2031,8 +2036,8 @@ function b2Drawer(M){
   var extras = B2.cards.filter(function(c){ return !c.day && (!job || c.job === job); });
   var tot = M.list.reduce(function(a, P){ return a + P.unsched; }, 0);
   var jobs = []; M.list.forEach(function(P){ if(P.unsched > 0.01 && jobs.indexOf(P.job) < 0) jobs.push(P.job); });
-  var h = '<div class="dr2' + (B2V.drawer ? ' open' : '') + (B2V.drawer && B2V.sel ? ' peek' : '') + '" data-drawer="1">' +
-    '<div class="drh" data-dtoggle="1"><b>Unscheduled</b><span>' + fh(tot) + ' h \u00b7 ' + M.list.reduce(function(a, P){ return a + P.chunks.length; }, 0) + ' cards</span><span class="drc">' + (B2V.drawer ? '\u25BC' : '\u25B2') + '</span></div>';
+  var h = '<div class="dr2' + (B2V.drawer ? ' open' : '') + (B2V.drawer && B2V.sel ? ' peek' : '') + '"' + (B2V.drawer ? ' style="height:' + Math.round(B2DRH * 1000) / 10 + 'vh"' : '') + ' data-drawer="1">' +
+    '<div class="drh" data-dtoggle="1" title="Drag up or down to resize, tap to open or close"><i class="grip"></i><b>Unscheduled</b><span>' + fh(tot) + ' h \u00b7 ' + M.list.reduce(function(a, P){ return a + P.chunks.length; }, 0) + ' cards</span><span class="drc">' + (B2V.drawer ? '\u25BC' : '\u25B2') + '</span></div>';
   if(B2V.drawer){
     h += '<div class="drf"><div class="seg">' + [["all","All"],["shop","Shop"],["install","Install"]].map(function(k){
         return '<button class="' + (kind === k[0] ? 'on' : '') + '" data-b2kind="' + k[0] + '">' + k[1] + '</button>'; }).join("") + '</div>' +
@@ -2088,7 +2093,7 @@ function b2Fit(){
   if(!g) return;
   var top = g.getBoundingClientRect().top + window.scrollY;
   var handle = d ? (B2V.drawer ? d.offsetHeight : d.querySelector(".drh").offsetHeight) : 0;
-  var h = Math.max(B2V.drawer ? 200 : 320, window.innerHeight - top - handle - 6);
+  var h = Math.max(B2V.drawer ? 110 : 320, window.innerHeight - top - handle - 6);
   g.style.height = h + "px";
 }
 window.addEventListener("resize", function(){ if(WBV.tab === "b2"){ clearTimeout(b2Fit._t); b2Fit._t = setTimeout(b2Render, 120); } });
@@ -2144,6 +2149,7 @@ function b2Wire(root){
     el.addEventListener("pointerdown", b2Down);
   });
   root.onclick = b2Click;
+  var hd = root.querySelector(".drh"); if(hd) hd.addEventListener("pointerdown", b2RzDown);
   /* a day whose cards overflow scrolls its own list with a finger; everywhere else a swipe changes the week */
   root.querySelectorAll(".g2b .cl").forEach(function(cl){ if(cl.scrollHeight > cl.clientHeight + 2) cl.classList.add("scrolls"); });
   var gb = root.querySelector(".g2b");
@@ -2191,6 +2197,36 @@ function b2SwUp(e){
   if(Math.abs(S.dy) < 40) return;
   var n = Math.max(1, Math.round(Math.abs(S.dy) / S.rowH));
   b2Nav(S.dy < 0 ? n : -n);                 /* swipe up = later weeks, like scrolling a page */
+}
+/* ---------- drag the navy Unscheduled bar up or down to trade calendar for drawer ---------- */
+var b2Rz = null;
+function b2RzDown(e){
+  if(e.button > 0) return;
+  b2Rz = {sy:e.clientY, on:false, wasOpen:B2V.drawer};
+  window.addEventListener("pointermove", b2RzMove); window.addEventListener("pointerup", b2RzUp); window.addEventListener("pointercancel", b2RzUp);
+}
+function b2RzMove(e){
+  var R = b2Rz; if(!R) return;
+  if(!R.on){ if(Math.abs(e.clientY - R.sy) < 6) return; R.on = true; document.body.classList.add("b2rz"); }
+  e.preventDefault();
+  var f = (window.innerHeight - e.clientY + 22) / window.innerHeight;   /* finger stays on the middle of the bar */
+  R.close = f < 0.12;
+  B2DRH = Math.max(0.15, Math.min(0.85, f));
+  if(!B2V.drawer){ B2V.drawer = true; b2Render(); return; }
+  var d = document.querySelector("#b2 .dr2"); if(d) d.style.height = (B2DRH * 100) + "vh";
+  var rows = document.querySelectorAll("#b2 .g2b .d2").length / 5;
+  if(rows !== b2VisWeeks()){ cancelAnimationFrame(b2RzMove._raf); b2RzMove._raf = requestAnimationFrame(b2Render); }
+  else b2Fit();
+}
+function b2RzUp(e){
+  var R = b2Rz; b2Rz = null;
+  window.removeEventListener("pointermove", b2RzMove); window.removeEventListener("pointerup", b2RzUp); window.removeEventListener("pointercancel", b2RzUp);
+  document.body.classList.remove("b2rz");
+  if(!R || !R.on) return;                     /* a plain tap opens or closes as before */
+  b2JustDragged = Date.now();
+  if(R.close){ B2V.drawer = false; B2DRH = R.wasOpen ? 0.5 : B2DRH; if(B2DRH < 0.2) B2DRH = 0.5; }
+  try{ localStorage.setItem("kb_b2_drh", String(B2DRH)); }catch(_){}
+  b2Render();
 }
 function b2Full(){
   if(document.fullscreenElement) document.exitFullscreen();
