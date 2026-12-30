@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.4 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.5 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -511,7 +511,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.4";
+const VERSION = "v3.5";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -795,6 +795,7 @@ async function loadAll(){
 /* A task's estimate (v3.2): quantity × rate when the line has both — the same rule as the
    Daily Log's Jobs tab. Logging time in the Daily Log rewrites est_hrs with the task picker's
    default (e.g. Hartley Assembly 9.87 → 1.15), so est_hrs alone can't be trusted. */
+function kbNorm(v){ return String(v||"").toLowerCase().replace(/[^a-z]/g, ""); }
 function taskEst(t){
   const q = n(t.qty_est), r = n(t.est_rate), stored = n(t.est_hrs);
   if(q > 0 && r > 0){ const e = Math.round(q*r*100)/100; return {est:e, qty:q, rate:r, fixed:Math.abs(e-stored) > 0.05, none:false}; }
@@ -831,7 +832,11 @@ function buildJob(j, m, tasks, i){
     /* logged time but nothing in the estimate for this stage: "not estimated", not "over" */
     s.unest = !s.hasEst && s.act > 0;
     /* time on lines that aren't in the estimate doesn't use up the estimate (Export totals cover the whole stage) */
-    s.actOff = s.src === "tasks" ? s.tasks.filter(x=>x.none).reduce((a,x)=>a+x.act,0) : 0;
+    /* v3.5: a line named after the stage itself ("Load In", "Boxes"…) is that stage's work, so its
+       time comes off the stage even with no estimate of its own; only separate lines are set aside */
+    const isStageLine = x => kbNorm(x.name) === kbNorm(c.label) || kbNorm(x.name) === kbNorm(c.key);
+    s.tasks.forEach(x=>{ x.stageLine = x.none && isStageLine(x); });
+    s.actOff = s.src === "tasks" ? s.tasks.filter(x=>x.none && !x.stageLine).reduce((a,x)=>a+x.act,0) : 0;
     s.actEst = Math.max(0, s.act - s.actOff);
   });
 
@@ -2668,9 +2673,10 @@ function kbBreakdown(jobId, key){
   else h += '<div class="fine2">No Export total for this stage, so the Kanban adds up these lines from the Daily Log\'s task list.</div>';
   var anyFix = rows.some(function(r){ return r.fixed; });
   h += '<table class="bdt"><tr><th>Line</th><th>Qty \u00d7 rate</th><th>Estimate</th><th>Logged</th></tr>' +
-    (rows.length ? rows.map(function(r){ return '<tr' + (!r.est && !r.act ? ' class="z"' : '') + '><td>' + esc(r.name) + (r.fixed ? ' <span class="fixd">*</span><br><small class="fixs">Daily Log has ' + f2(r.stored) + ' h saved</small>' : '') + '</td><td>' + (r.qty ? fmtQ(r.qty) + ' \u00d7 ' + (+r.rate.toFixed(5)) : '') + '</td><td>' + (r.none ? '<i class="unest">not estimated</i>' : (r.est ? f2(r.est) : '0.00')) + '</td><td>' + (r.act ? f2(r.act) : '\u2013') + '</td></tr>'; }).join("") : '<tr class="z"><td colspan="4">No task lines</td></tr>') +
+    (rows.length ? rows.map(function(r){ return '<tr' + (!r.est && !r.act ? ' class="z"' : '') + '><td>' + esc(r.name) + (r.fixed ? ' <span class="fixd">*</span><br><small class="fixs">Daily Log has ' + f2(r.stored) + ' h saved</small>' : '') + '</td><td>' + (r.qty ? fmtQ(r.qty) + ' \u00d7 ' + (+r.rate.toFixed(5)) : '') + '</td><td>' + (r.none ? '<i class="unest">' + (r.stageLine ? 'counts toward stage' : 'not estimated') + '</i>' : (r.est ? f2(r.est) : '0.00')) + '</td><td>' + (r.act ? f2(r.act) : '\u2013') + '</td></tr>'; }).join("") : '<tr class="z"><td colspan="4">No task lines</td></tr>') +
     '<tr class="tot"><td>Total</td><td></td><td>' + (s.unest && s.src !== "export" ? '<i class="unest">not estimated</i>' : f2(s.src === "export" ? s.est : tEst)) + '</td><td>' + f2(tAct) + '</td></tr></table>' +
-    (rows.some(function(r){ return r.none; }) ? '<div class="fine2"><i class="unest">Not estimated</i> = the line isn\'t in the estimate. Time logged on it shows here, but it isn\'t taken off the hours left.</div>' : '') +
+    (rows.some(function(r){ return r.stageLine; }) ? '<div class="fine2"><i class="unest">Counts toward stage</i> = a line named after the stage itself. It has no estimate of its own, so its time comes off the stage\'s estimate.</div>' : '') +
+    (rows.some(function(r){ return r.none && !r.stageLine; }) ? '<div class="fine2"><i class="unest">Not estimated</i> = the line isn\'t in the estimate. Time logged on it shows here, but it isn\'t taken off the hours left.</div>' : '') +
     (anyFix ? '<div class="fine2"><span class="fixd">*</span> The Daily Log has a different estimate saved on these lines. Logging time there overwrites it with the task list\'s default, so the Kanban uses quantity \u00d7 rate from your estimate instead.</div>' : '') +
     '<div class="fine2" style="margin-top:8px">Hours left on the card: <b>' + f2(rem(j, key)) + ' h</b>' + (isDone(j, key) ? ' (ticked done)' : (stat(j, key).left !== null && stat(j, key).left !== undefined ? ' (you set this)' : (s.unest ? ' \u2014 nothing in the estimate for this stage' : ' = ' + f2(s.est) + ' estimate \u2212 ' + f2(s.actEst) + ' logged on estimated lines' + (s.actOff > 0.004 ? ' (the ' + f2(s.actOff) + ' h on lines not in the estimate isn\'t taken off)' : '')))) + '</div>' +
     '<div class="mrow"><span>' + (j.sheet ? '<a class="mbtn" href="' + esc(j.sheet) + '" target="_blank" rel="noopener" style="text-decoration:none">Open the estimate \u2197</a>' : '<span class="fine2">No estimate sheet linked to this job</span>') + '</span><button class="mbtn" onclick="wbClose()">Close</button></div>';
