@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.1 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.2 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -131,7 +131,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .wbhint{color:var(--muted);font-size:13px}
 .wbtn.big2{min-height:48px;font-size:15px;padding:10px 16px;flex:1}
 .mh2{font-size:14px;margin:10px 0 4px}
-.capsrc .wbtn{font-size:13px}
+.caplist{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:4px}
+.caprow{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.caprow:last-child{border-bottom:0}
+.caprow i{font-style:normal;width:18px;font-weight:900;color:var(--navy)}
+.caprow span{flex:1}
+.caprow b{font-weight:800;white-space:nowrap}
+.caprow.on{background:#e8eef8}
+[data-theme="dark"] .caprow.on{background:#1d2c44}
+.caprow input{max-width:90px;margin-left:6px}
+.fixd{color:#b45309;font-weight:900}
+.fixs{color:#b45309;font-size:11.5px}
 .wbsp{flex:1}
 .wbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit}
 .wbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -493,7 +503,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.1";
+const VERSION = "v3.2";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -758,7 +768,7 @@ async function loadAll(){
     const ids = jobs.map(j=>`"${j.id}"`).join(",");
     const [meta, tasks] = await Promise.all([
       ids ? sb(`tuc_jobs_meta?job_id=in.(${ids})&select=*`) : [],
-      ids ? sb(`tuc_job_tasks?job_id=in.(${ids})&select=job_id,phase,task_name,est_hrs,actual_hrs,done`) : []
+      ids ? sb(`tuc_job_tasks?job_id=in.(${ids})&select=job_id,phase,task_name,est_hrs,qty_est,est_rate,actual_hrs,done`) : []
     ]);
     try{
       const st = await sb("kb_status?select=job_id,stage,done,hrs_left");
@@ -773,6 +783,14 @@ async function loadAll(){
   }
 }
 
+/* A task's estimate (v3.2): quantity × rate when the line has both — the same rule as the
+   Daily Log's Jobs tab. Logging time in the Daily Log rewrites est_hrs with the task picker's
+   default (e.g. Hartley Assembly 9.87 → 1.15), so est_hrs alone can't be trusted. */
+function taskEst(t){
+  const q = n(t.qty_est), r = n(t.est_rate), stored = n(t.est_hrs);
+  if(q > 0 && r > 0){ const e = Math.round(q*r*100)/100; return {est:e, qty:q, rate:r, fixed:Math.abs(e-stored) > 0.05}; }
+  return {est:stored, qty:null, rate:null, fixed:false};
+}
 function buildJob(j, m, tasks, i){
   const job = {id:j.id, name:j.name, color:COLORS[i%COLORS.length], stages:{}, flags:[], other:{shop:0,install:0}, sheet:(m.sheet_url||"").trim()};
   [...SHOP,...INST].forEach(c=>job.stages[c.key]={est:0, act:0, hasEst:false, tasksDone:0, tasksTotal:0, tasks:[]});
@@ -786,8 +804,9 @@ function buildJob(j, m, tasks, i){
     if(!st){ job.other[t.phase==="shop"?"shop":"install"] += n(t.actual_hrs); return; }
     const s = job.stages[st];
     s.act += n(t.actual_hrs); s.tasksTotal++; if(t.done) s.tasksDone++;
-    s.tasks.push({name:String(t.task_name||""), est:n(t.est_hrs), act:n(t.actual_hrs)});
-    fromTasks[st] = (fromTasks[st]||0) + n(t.est_hrs);
+    const te = taskEst(t);
+    s.tasks.push({name:String(t.task_name||""), est:te.est, act:n(t.actual_hrs), qty:te.qty, rate:te.rate, stored:n(t.est_hrs), fixed:te.fixed});
+    fromTasks[st] = (fromTasks[st]||0) + te.est;
   });
 
   [...SHOP,...INST].forEach(c=>{
@@ -1176,6 +1195,8 @@ function wbCap(){ return wbCapVal(wbCapSrc(), WB.cap); }
 /* hours/day for a kind of work; without the split both kinds use wbCap() */
 function wbCapKind(kind){
   if(!WB.split) return wbCap();
+  if(WB.capShop === "inst90") WB.capShop = "shop90";
+  if(WB.capInst === "shop90") WB.capInst = "inst90";
   return kind === "install" ? wbCapVal(WB.capInst || "inst90", WB.capInstN) : wbCapVal(WB.capShop || "shop90", WB.capShopN);
 }
 function wbLoadCap(){
@@ -1618,14 +1639,17 @@ function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(funct
 function wbCapFrom(src){ wbCommit(function(){ WB.capSrc = src; if(src === "own" && !WB.cap) WB.cap = 5.5; }); }
 /* one row of tappable sources for "all", "shop" or "install" work */
 function wbCapPicker(which, title, cur, own){
-  var opts = which === "all" ? ["log", "kanban", "shop90", "inst90", "mixed90", "own"] : ["shop90", "inst90", "mixed90", "log", "kanban", "own"];
-  var h = '<div class="mh2">' + title + ': <b>' + fh(wbCapVal(cur, own)) + ' h/day</b></div><div class="wbrow capsrc">';
+  var opts = which === "shop" ? ["shop90", "mixed90", "log", "kanban", "own"]
+           : which === "install" ? ["inst90", "mixed90", "log", "kanban", "own"]
+           : ["log", "kanban", "shop90", "inst90", "mixed90", "own"];
+  var h = '<div class="mh2">' + title + ': <b>' + fh(wbCapVal(cur, own)) + ' h/day</b></div><div class="caplist">';
   opts.forEach(function(o){
     if(/90$/.test(o) && !(WBCAP && WBCAP.shop_day_avg_90d)) return;
-    var v = o === "own" ? "" : ' (' + fh(wbCapVal(o)) + 'h)';
-    h += '<button class="wbtn' + (cur === o ? ' on' : '') + '" onclick="wbPickCap(\'' + which + '\',\'' + o + '\')">' + WB_CAPSRC[o] + v + '</button>';
+    var on = cur === o;
+    h += '<button class="caprow' + (on ? ' on' : '') + '" onclick="wbPickCap(\'' + which + '\',\'' + o + '\')"><i>' + (on ? '\u2713' : '') + '</i><span>' + WB_CAPSRC[o] + '</span><b>' +
+      (o === "own" ? (on ? '' : 'type it') : fh(wbCapVal(o)) + ' h') + '</b>' +
+      (o === "own" && on ? '<input type="number" step="0.25" min="0.5" max="12" value="' + (n(own) > 0 ? n(own) : 5.5) + '" onclick="event.stopPropagation()" onchange="wbPickOwn(\'' + which + '\',this.value)">' : '') + '</button>';
   });
-  if(cur === "own") h += '<input type="number" step="0.25" min="0.5" max="12" value="' + (n(own) > 0 ? n(own) : 5.5) + '" onchange="wbPickOwn(\'' + which + '\',this.value)" style="max-width:100px">';
   return h + '</div>';
 }
 function wbPickCap(which, src){
@@ -2606,6 +2630,7 @@ document.addEventListener("keydown", function(e){
 /* ===== v3.0 Kanban: focus one job + estimate breakdown ===== */
 var KB_FOCUS = null;
 function kbFocus(id){ KB_FOCUS = (id && KB_FOCUS !== id) ? id : null; render(); }
+function fmtQ(q){ return (Math.round(q*100)/100).toString(); }
 function kbBreakdown(jobId, key){
   var j = JOBS.find(function(x){ return x.id === jobId; }); if(!j) return;
   var c = SHOP.concat(INST).find(function(x){ return x.key === key; }), s = j.stages[key];
@@ -2614,9 +2639,11 @@ function kbBreakdown(jobId, key){
   var h = '<h2>' + esc(j.name) + ' \u00b7 ' + esc(c ? c.label : key) + '</h2>';
   if(s.src === "export") h += '<div class="fine2">The estimate comes from the estimate\'s Export tab: <b>' + f2(s.est) + ' h</b> for this stage. The lines below are where your logged time went.</div>';
   else h += '<div class="fine2">No Export total for this stage, so the Kanban adds up these lines from the Daily Log\'s task list.</div>';
-  h += '<table class="bdt"><tr><th>Line</th><th>Estimate</th><th>Logged</th></tr>' +
-    (rows.length ? rows.map(function(r){ return '<tr' + (!r.est && !r.act ? ' class="z"' : '') + '><td>' + esc(r.name) + '</td><td>' + (r.est ? f2(r.est) : '\u2013') + '</td><td>' + (r.act ? f2(r.act) : '\u2013') + '</td></tr>'; }).join("") : '<tr class="z"><td colspan="3">No task lines</td></tr>') +
-    '<tr class="tot"><td>Total</td><td>' + f2(s.src === "export" ? s.est : tEst) + '</td><td>' + f2(tAct) + '</td></tr></table>' +
+  var anyFix = rows.some(function(r){ return r.fixed; });
+  h += '<table class="bdt"><tr><th>Line</th><th>Qty \u00d7 rate</th><th>Estimate</th><th>Logged</th></tr>' +
+    (rows.length ? rows.map(function(r){ return '<tr' + (!r.est && !r.act ? ' class="z"' : '') + '><td>' + esc(r.name) + (r.fixed ? ' <span class="fixd">*</span><br><small class="fixs">Daily Log has ' + f2(r.stored) + ' h saved</small>' : '') + '</td><td>' + (r.qty ? fmtQ(r.qty) + ' \u00d7 ' + (+r.rate.toFixed(5)) : '') + '</td><td>' + (r.est ? f2(r.est) : '\u2013') + '</td><td>' + (r.act ? f2(r.act) : '\u2013') + '</td></tr>'; }).join("") : '<tr class="z"><td colspan="4">No task lines</td></tr>') +
+    '<tr class="tot"><td>Total</td><td></td><td>' + f2(s.src === "export" ? s.est : tEst) + '</td><td>' + f2(tAct) + '</td></tr></table>' +
+    (anyFix ? '<div class="fine2"><span class="fixd">*</span> The Daily Log has a different estimate saved on these lines. Logging time there overwrites it with the task list\'s default, so the Kanban uses quantity \u00d7 rate from your estimate instead.</div>' : '') +
     '<div class="fine2" style="margin-top:8px">Hours left on the card: <b>' + f2(rem(j, key)) + ' h</b>' + (isDone(j, key) ? ' (ticked done)' : (stat(j, key).left !== null && stat(j, key).left !== undefined ? ' (you set this)' : ' = estimate \u2212 logged')) + '</div>' +
     '<div class="mrow"><span>' + (j.sheet ? '<a class="mbtn" href="' + esc(j.sheet) + '" target="_blank" rel="noopener" style="text-decoration:none">Open the estimate \u2197</a>' : '<span class="fine2">No estimate sheet linked to this job</span>') + '</span><button class="mbtn" onclick="wbClose()">Close</button></div>';
   wbSheet(h);
