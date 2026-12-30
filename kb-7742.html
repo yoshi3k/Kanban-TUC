@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v2.8 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v2.9 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -356,6 +356,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 #b2 .cl.scrolls{touch-action:pan-y}
 #b2 .drh .grip{position:absolute;left:50%;top:7px;width:64px;height:5px;margin-left:-32px;border-radius:3px;background:rgba(255,255,255,.55)}
 #b2 .drh .grip::after{content:'';position:absolute;left:12px;right:12px;top:9px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+
+/* Kanban zoom (v2.9): pinch, Ctrl+wheel / trackpad pinch, or the − % + Fit control */
+.kzc{margin-left:auto;align-self:center;display:flex;align-items:center;gap:2px;padding-bottom:6px}
+.kzc button,.kzc b{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800;font-size:14px;min-width:34px;height:32px;border-radius:8px;cursor:pointer;font-family:inherit}
+.kzc b{display:inline-flex;align-items:center;justify-content:center;min-width:54px;font-size:13px;color:var(--muted)}
+.kzc .kzfit.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.wbmode .kzc,.b2mode .kzc{display:none!important}
+body.kbz #board{zoom:var(--kz,1)}
+body.kbz{touch-action:pan-x pan-y}
+.isfull.wbmode .hdr{display:none}
+.isfull.wbmode .tabsbar{padding-top:6px}
+@media print{ body.kbz #board{zoom:.58!important} }
 /* Sign-in */
 #lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
 #lock.show{display:flex}
@@ -425,7 +437,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
       <button class="btn" id="menuBtn" onclick="openMenu()">Settings</button>
     </div>
   </div>
-  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button><button data-tab="b2" onclick="setTab('b2')">War Board 2</button></div>
+  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button><button data-tab="b2" onclick="setTab('b2')">War Board 2</button><span class="kzc kbonly"><button onclick="kzStep(-1)" title="Smaller">−</button><b id="kzPct" onclick="kzSet(1)" title="Back to 100%">100%</b><button onclick="kzStep(1)" title="Bigger">+</button><button class="kzfit" id="kzFit" onclick="kzSet('fit')" title="Fit the whole board to the window">Fit</button></span></div>
   <div id="content"><div class="loading">Loading jobs from the time tracker…</div></div>
   <div id="wb" class="noprint" style="display:none"></div>
   <div id="b2" class="noprint" style="display:none"></div>
@@ -459,7 +471,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v2.8";
+const VERSION = "v2.9";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -1499,6 +1511,7 @@ function renderWB(){
     '<button class="wbtn" onclick="wbRedo()"' + (WB_FUT.length ? '' : ' disabled') + '>Redo</button>' +
     '<span class="wbsp"></span>' +
     '<button class="wbtn" onclick="wbNav(-1)">\u2039</button><button class="wbtn" onclick="wbNav(0)">Today</button><button class="wbtn" onclick="wbNav(1)">\u203A</button>' +
+    (!phone && document.fullscreenEnabled ? '<button class="wbtn" onclick="b2Full()" title="Full screen (F11)">' + (document.fullscreenElement ? 'Exit full screen' : 'Full screen') + '</button>' : '') +
     '<button class="wbtn" onclick="wbOptions()">Options</button></div>';
   var banner = "";
   if(WBV.block) banner = '<div class="wbbanner block"><span>Tap a day to make it unavailable, or tap it again to bring it back.</span><button onclick="wbSetBlock(false)">Done</button></div>';
@@ -1864,6 +1877,7 @@ function setTab(t){
   WBV.sel = null; WBV.block = false;
   if(t === "wb") renderWB();
   if(t === "b2" && typeof b2Render === "function"){ B2V.sel = null; B2V.block = false; b2Render(); }
+  if(typeof kzApply === "function") kzApply();
 }
 function wbAfterData(){ if(WBV.tab === "wb") renderWB(); if(WBV.tab === "b2" && typeof b2Render === "function") b2Render(); }
 var wbResizeT = null, wbWasPhone = null;
@@ -2237,7 +2251,11 @@ function b2Full(){
   if(document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(function(){ toast("Press F11 for full screen"); });
 }
-document.addEventListener("fullscreenchange", function(){ if(WBV.tab === "b2") setTimeout(b2Render, 60); });
+document.addEventListener("fullscreenchange", function(){
+  document.body.classList.toggle("isfull", !!document.fullscreenElement);
+  if(WBV.tab === "b2") setTimeout(b2Render, 60);
+  if(WBV.tab === "wb") setTimeout(renderWB, 60);
+});
 function b2Down(e){
   if(B2V.block || (e.pointerType === "mouse" && e.button !== 0)) return;
   var el = e.currentTarget;
@@ -2455,6 +2473,76 @@ document.addEventListener("keydown", function(e){
   if(e.key === "ArrowUp" || e.key === "PageUp"){ e.preventDefault(); b2Nav(-1); }
 });
 
+</script>
+
+<script>
+/* ===== Kanban zoom (v2.9) =====
+   The Kanban board is ~1660px wide. "Fit" shrinks it to the window width (default on the
+   laptop/desktop); pinch with two fingers, Ctrl+wheel or a trackpad pinch to zoom freely.
+   Applies to the Kanban tab only; War Boards are unaffected. Saved per device (kb_kzoom). */
+var KZ = (function(){ try{ var v = localStorage.getItem("kb_kzoom"); if(v === "fit") return "fit"; var n = parseFloat(v); if(n >= 0.35 && n <= 1.6) return n; }catch(e){} return null; })();   /* null = not chosen yet */
+var KZ_NOW = 1;
+function kzNatural(){
+  var b = document.getElementById("board"); if(!b) return 1700;
+  var prev = document.body.classList.contains("kbz"); document.body.classList.remove("kbz");
+  var w = Math.max(b.scrollWidth, 1660); if(prev) document.body.classList.add("kbz");
+  return w;
+}
+function kzFitValue(){ return Math.max(0.35, Math.min(1, (document.documentElement.clientWidth - 4) / kzNatural())); }
+function kzApply(){
+  var on = (WBV.tab || "kanban") === "kanban";
+  document.body.classList.toggle("kbz", on);
+  if(KZ === null) KZ = Math.min(screen.width, screen.height) < 700 ? 1 : "fit";   /* phone starts at 100%, pinch to zoom out */
+  KZ_NOW = KZ === "fit" ? kzFitValue() : KZ;
+  document.body.style.setProperty("--kz", KZ_NOW);
+  var p = document.getElementById("kzPct"); if(p) p.textContent = Math.round(KZ_NOW * 100) + "%";
+  var f = document.getElementById("kzFit"); if(f) f.classList.toggle("on", KZ === "fit");
+}
+function kzSave(){ try{ localStorage.setItem("kb_kzoom", String(KZ)); }catch(e){} }
+/* zoom to z keeping the point (cx, cy) on screen still */
+function kzTo(z, cx, cy){
+  z = Math.max(0.35, Math.min(1.6, Math.round(z * 100) / 100));
+  var z0 = KZ_NOW; if(Math.abs(z - z0) < 0.001) return;
+  if(cx === undefined){ cx = window.innerWidth / 2; cy = window.innerHeight / 2; }
+  var px = (window.scrollX + cx) / z0, py = (window.scrollY + cy) / z0;
+  var fit = kzFitValue();
+  KZ = Math.abs(z - fit) < 0.015 ? "fit" : z;
+  kzApply(); kzSave();
+  window.scrollTo(px * KZ_NOW - cx, py * KZ_NOW - cy);
+}
+function kzSet(v){ if(v === "fit"){ KZ = "fit"; kzApply(); kzSave(); window.scrollTo(0, window.scrollY); } else kzTo(v); }
+function kzStep(d){ kzTo(KZ_NOW * (d > 0 ? 1.1 : 1 / 1.1)); }
+/* two-finger pinch on a touchscreen */
+var kzPinch = null;
+function kzDist(t){ var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx*dx + dy*dy); }
+document.addEventListener("touchstart", function(e){
+  if(!document.body.classList.contains("kbz") || e.touches.length !== 2) return;
+  kzPinch = {d:kzDist(e.touches), z:KZ_NOW};
+}, {passive:true});
+document.addEventListener("touchmove", function(e){
+  if(!kzPinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  kzTo(kzPinch.z * kzDist(e.touches) / kzPinch.d, cx, cy);
+}, {passive:false});
+document.addEventListener("touchend", function(e){ if(e.touches.length < 2) kzPinch = null; }, {passive:true});
+/* Ctrl+wheel — also what a laptop trackpad pinch sends */
+window.addEventListener("wheel", function(e){
+  if(!e.ctrlKey || !document.body.classList.contains("kbz")) return;
+  e.preventDefault();
+  kzTo(KZ_NOW * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
+}, {passive:false});
+window.addEventListener("resize", function(){ if(KZ === "fit") kzApply(); });
+document.addEventListener("DOMContentLoaded", function(){ setTimeout(kzApply, 0); });
+/* Save Image / PDF capture the board at full size */
+(function(){
+  var orig = window.pageCanvas;
+  if(typeof orig !== "function") return;
+  window.pageCanvas = async function(){
+    var had = document.body.classList.contains("kbz"); document.body.classList.remove("kbz");
+    try{ return await orig.apply(this, arguments); } finally { if(had) document.body.classList.add("kbz"); }
+  };
+})();
 </script>
 </body>
 </html>
