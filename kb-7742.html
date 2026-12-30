@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.2 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.3 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -142,6 +142,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .caprow input{max-width:90px;margin-left:6px}
 .fixd{color:#b45309;font-weight:900}
 .fixs{color:#b45309;font-size:11.5px}
+.unest{font-style:normal;color:var(--muted);font-weight:700}
 .wbsp{flex:1}
 .wbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit}
 .wbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -503,7 +504,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.2";
+const VERSION = "v3.3";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -788,8 +789,10 @@ async function loadAll(){
    default (e.g. Hartley Assembly 9.87 → 1.15), so est_hrs alone can't be trusted. */
 function taskEst(t){
   const q = n(t.qty_est), r = n(t.est_rate), stored = n(t.est_hrs);
-  if(q > 0 && r > 0){ const e = Math.round(q*r*100)/100; return {est:e, qty:q, rate:r, fixed:Math.abs(e-stored) > 0.05}; }
-  return {est:stored, qty:null, rate:null, fixed:false};
+  if(q > 0 && r > 0){ const e = Math.round(q*r*100)/100; return {est:e, qty:q, rate:r, fixed:Math.abs(e-stored) > 0.05, none:false}; }
+  /* v3.3: a null estimate = the line wasn't in the estimate (since ti-7742 v10.39), not 0h */
+  const none = t.est_hrs === null || t.est_hrs === undefined || t.est_hrs === "";
+  return {est:stored, qty:null, rate:null, fixed:false, none:none};
 }
 function buildJob(j, m, tasks, i){
   const job = {id:j.id, name:j.name, color:COLORS[i%COLORS.length], stages:{}, flags:[], other:{shop:0,install:0}, sheet:(m.sheet_url||"").trim()};
@@ -805,7 +808,7 @@ function buildJob(j, m, tasks, i){
     const s = job.stages[st];
     s.act += n(t.actual_hrs); s.tasksTotal++; if(t.done) s.tasksDone++;
     const te = taskEst(t);
-    s.tasks.push({name:String(t.task_name||""), est:te.est, act:n(t.actual_hrs), qty:te.qty, rate:te.rate, stored:n(t.est_hrs), fixed:te.fixed});
+    s.tasks.push({name:String(t.task_name||""), est:te.est, act:n(t.actual_hrs), qty:te.qty, rate:te.rate, stored:n(t.est_hrs), fixed:te.fixed, none:te.none});
     fromTasks[st] = (fromTasks[st]||0) + te.est;
   });
 
@@ -817,6 +820,11 @@ function buildJob(j, m, tasks, i){
     else if (metaBucketed && mv!==null && mv!==undefined){ s.est = n(mv); s.src = "export"; }
     else { s.est = fromTasks[c.key]||0; s.src = "tasks"; }
     s.hasEst = s.est > 0;
+    /* logged time but nothing in the estimate for this stage: "not estimated", not "over" */
+    s.unest = !s.hasEst && s.act > 0;
+    /* time on lines that aren't in the estimate doesn't use up the estimate (Export totals cover the whole stage) */
+    s.actOff = s.src === "tasks" ? s.tasks.filter(x=>x.none).reduce((a,x)=>a+x.act,0) : 0;
+    s.actEst = Math.max(0, s.act - s.actOff);
   });
 
   if(!metaBucketed && !instBucketed) job.flags.push("≈ mapped from old task list");
@@ -831,10 +839,10 @@ function stat(job,key){ return STATUS[job.id+"|"+key] || {done:false,left:null};
 function isDone(job, key){ return stat(job,key).done; }
 /* Hours left (v2.8): ticked → 0; your own "hours left" if you typed one; otherwise
    estimate − logged, never below 0. Logged = tuc_job_tasks.actual_hrs for the tasks in that stage. */
-function autoLeft(job, key){ const s=job.stages[key]; return Math.max(0, Math.round((s.est - s.act)*100)/100); }
+function autoLeft(job, key){ const s=job.stages[key], a=(s.actEst!==undefined?s.actEst:s.act); return Math.max(0, Math.round((s.est - a)*100)/100); }
 function rem(job, key){ const st=stat(job,key); if(st.done) return 0; if(st.left!==null && st.left!==undefined) return st.left; return autoLeft(job,key); }
 /* logged has reached the estimate but the stage isn't ticked and no hours-left typed: ask */
-function isOver(job, key){ const s=job.stages[key], st=stat(job,key); return !st.done && (st.left===null || st.left===undefined) && s.act>0 && s.act >= s.est - 0.005; }
+function isOver(job, key){ const s=job.stages[key], st=stat(job,key), a=(s.actEst!==undefined?s.actEst:s.act); return !st.done && !s.unest && (st.left===null || st.left===undefined) && a>0 && a >= s.est - 0.005; }
 function shown(job, key){ const s=job.stages[key], st=stat(job,key); return s.hasEst || s.act>0 || (st.left!==null && st.left!==undefined); }
 function jobShop(j){ return SHOP.reduce((a,c)=>a+rem(j,c.key),0); }
 function jobInst(j){ return INST.reduce((a,c)=>a+rem(j,c.key),0); }
@@ -904,13 +912,13 @@ function card(j, c){
   const over = !done && isOver(j,c.key);
   let sub = [];
   if(edited) sub.push(s.hasEst?`est ${f2(s.est)} · set by you`:"added");
-  else if(s.act>0 && s.est>0) sub.push(`${f2(s.est)} est − ${f2(s.act)} logged`);
+  else if(s.act>0 && s.est>0) sub.push(`${f2(s.est)} est − ${f2(s.actEst)} logged` + (s.actOff>0.004?` · +${f2(s.actOff)} not estimated`:""));
   if(edited && s.act>0) sub.push(`${f2(s.act)} logged`);
-  if(!edited && s.act>0 && !(s.est>0)) sub.push(`${f2(s.act)} logged`);
+  if(!edited && s.act>0 && !(s.est>0)) sub.push(`<i class="unest">not estimated</i> · ${f2(s.act)} logged`);
   if(over) sub.push(`<b class="ovr">over — tap hours to say what's left</b>`);
   return `<div class="card ${done?"isdone":""}" style="${bg}">
     <span class="cn cnb" onclick="kbBreakdown('${j.id}','${c.key}')" title="See which estimate lines make up this number">${esc(shortName(j.name))}</span>
-    <span class="ch editable" onclick="editHrs(this,'${j.id}','${c.key}')" title="Hours left = estimate − logged. Tap to set your own">${f2(r)} h</span>
+    <span class="ch editable" onclick="editHrs(this,'${j.id}','${c.key}')" title="${s.unest&&!edited&&!done?"Not in the estimate. Tap to set hours left":"Hours left = estimate − logged. Tap to set your own"}">${s.unest&&!edited&&!done?"–":f2(r)+" h"}</span>
     <button class="chk ${done?"on":""}" onclick="toggleDone('${j.id}','${c.key}')">${done?"✓":""}</button>${sub.length?`<span class="cl">${sub.join(" · ")}</span>`:""}
   </div>`;
 }
@@ -2641,10 +2649,11 @@ function kbBreakdown(jobId, key){
   else h += '<div class="fine2">No Export total for this stage, so the Kanban adds up these lines from the Daily Log\'s task list.</div>';
   var anyFix = rows.some(function(r){ return r.fixed; });
   h += '<table class="bdt"><tr><th>Line</th><th>Qty \u00d7 rate</th><th>Estimate</th><th>Logged</th></tr>' +
-    (rows.length ? rows.map(function(r){ return '<tr' + (!r.est && !r.act ? ' class="z"' : '') + '><td>' + esc(r.name) + (r.fixed ? ' <span class="fixd">*</span><br><small class="fixs">Daily Log has ' + f2(r.stored) + ' h saved</small>' : '') + '</td><td>' + (r.qty ? fmtQ(r.qty) + ' \u00d7 ' + (+r.rate.toFixed(5)) : '') + '</td><td>' + (r.est ? f2(r.est) : '\u2013') + '</td><td>' + (r.act ? f2(r.act) : '\u2013') + '</td></tr>'; }).join("") : '<tr class="z"><td colspan="4">No task lines</td></tr>') +
-    '<tr class="tot"><td>Total</td><td></td><td>' + f2(s.src === "export" ? s.est : tEst) + '</td><td>' + f2(tAct) + '</td></tr></table>' +
+    (rows.length ? rows.map(function(r){ return '<tr' + (!r.est && !r.act ? ' class="z"' : '') + '><td>' + esc(r.name) + (r.fixed ? ' <span class="fixd">*</span><br><small class="fixs">Daily Log has ' + f2(r.stored) + ' h saved</small>' : '') + '</td><td>' + (r.qty ? fmtQ(r.qty) + ' \u00d7 ' + (+r.rate.toFixed(5)) : '') + '</td><td>' + (r.none ? '<i class="unest">not estimated</i>' : (r.est ? f2(r.est) : '0.00')) + '</td><td>' + (r.act ? f2(r.act) : '\u2013') + '</td></tr>'; }).join("") : '<tr class="z"><td colspan="4">No task lines</td></tr>') +
+    '<tr class="tot"><td>Total</td><td></td><td>' + (s.unest && s.src !== "export" ? '<i class="unest">not estimated</i>' : f2(s.src === "export" ? s.est : tEst)) + '</td><td>' + f2(tAct) + '</td></tr></table>' +
+    (rows.some(function(r){ return r.none; }) ? '<div class="fine2"><i class="unest">Not estimated</i> = the line isn\'t in the estimate. Time logged on it shows here, but it isn\'t taken off the hours left.</div>' : '') +
     (anyFix ? '<div class="fine2"><span class="fixd">*</span> The Daily Log has a different estimate saved on these lines. Logging time there overwrites it with the task list\'s default, so the Kanban uses quantity \u00d7 rate from your estimate instead.</div>' : '') +
-    '<div class="fine2" style="margin-top:8px">Hours left on the card: <b>' + f2(rem(j, key)) + ' h</b>' + (isDone(j, key) ? ' (ticked done)' : (stat(j, key).left !== null && stat(j, key).left !== undefined ? ' (you set this)' : ' = estimate \u2212 logged')) + '</div>' +
+    '<div class="fine2" style="margin-top:8px">Hours left on the card: <b>' + f2(rem(j, key)) + ' h</b>' + (isDone(j, key) ? ' (ticked done)' : (stat(j, key).left !== null && stat(j, key).left !== undefined ? ' (you set this)' : (s.unest ? ' \u2014 nothing in the estimate for this stage' : ' = ' + f2(s.est) + ' estimate \u2212 ' + f2(s.actEst) + ' logged on estimated lines' + (s.actOff > 0.004 ? ' (the ' + f2(s.actOff) + ' h on lines not in the estimate isn\'t taken off)' : '')))) + '</div>' +
     '<div class="mrow"><span>' + (j.sheet ? '<a class="mbtn" href="' + esc(j.sheet) + '" target="_blank" rel="noopener" style="text-decoration:none">Open the estimate \u2197</a>' : '<span class="fine2">No estimate sheet linked to this job</span>') + '</span><button class="mbtn" onclick="wbClose()">Close</button></div>';
   wbSheet(h);
 }
