@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.3 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.4 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -390,6 +390,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .bdt tr.z td{color:var(--muted)}
 .chip.meeting{background:#fde0b8;border-left-color:#e8a24a;color:#6b3f05;cursor:pointer}
 .chip.meeting.flag{background:#fdf0a6;border-left-color:#d9c247}
+
+/* v3.4: War Board sync pill */
+.syncp{display:none;margin-left:auto;align-self:center;margin-bottom:6px;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;white-space:nowrap}
+.wbmode .syncp,.b2mode .syncp{display:inline-block}
+.syncp.ok{color:#178a45;border-color:#9ad8b2}
+.syncp.busy{color:var(--blue)}
+.syncp.bad{color:#b45309;border-color:#f3c27a;background:#fff8ec}
 /* Kanban zoom (v2.9): pinch, Ctrl+wheel / trackpad pinch, or the − % + Fit control */
 .kzc{margin-left:auto;align-self:center;display:flex;align-items:center;gap:2px;padding-bottom:6px}
 .kzc button,.kzc b{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800;font-size:14px;min-width:34px;height:32px;border-radius:8px;cursor:pointer;font-family:inherit}
@@ -470,7 +477,7 @@ body.kbz{touch-action:pan-x pan-y}
       <button class="btn" id="menuBtn" onclick="openMenu()">Settings</button>
     </div>
   </div>
-  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button><button data-tab="b2" onclick="setTab('b2')">War Board 2</button><span class="kzc kbonly"><button onclick="kzStep(-1)" title="Smaller">−</button><b id="kzPct" onclick="kzSet(1)" title="Back to 100%">100%</b><button onclick="kzStep(1)" title="Bigger">+</button><button class="kzfit" id="kzFit" onclick="kzSet('fit')" title="Fit the whole board to the window">Fit</button></span></div>
+  <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button><button data-tab="b2" onclick="setTab('b2')">War Board 2</button><span class="kzc kbonly"><button onclick="kzStep(-1)" title="Smaller">−</button><b id="kzPct" onclick="kzSet(1)" title="Back to 100%">100%</b><button onclick="kzStep(1)" title="Bigger">+</button><button class="kzfit" id="kzFit" onclick="kzSet('fit')" title="Fit the whole board to the window">Fit</button></span><span id="syncPill" class="syncp boardonly" onclick="kbSyncNow(true)" title="Tap to sync now"></span></div>
   <div id="content"><div class="loading">Loading jobs from the time tracker…</div></div>
   <div id="wb" class="noprint" style="display:none"></div>
   <div id="b2" class="noprint" style="display:none"></div>
@@ -504,7 +511,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.3";
+const VERSION = "v3.4";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -683,6 +690,7 @@ async function buildSnapshot(){
   return {
     _meta:{app:"kb-7742", version:VERSION, taken_at:new Date().toISOString(), kb_status_rows:st.length, kb_notes_rows:notes.length},
     kb_status:st, kb_notes:notes,
+    war_boards:{wb:WB, b2:(typeof B2 !== "undefined" ? B2 : null)},
     board:JOBS.map(function(j){
       var stages = {};
       SHOP.concat(INST).forEach(function(c){ var s=j.stages[c.key]; stages[c.key]={est:s.est, logged:s.act, left:rem(j,c.key), done:isDone(j,c.key)}; });
@@ -1673,6 +1681,16 @@ function wbPickOwn(which, v){
   wbCommit(function(){ if(which === "all"){ WB.cap = x; WB.capSrc = "own"; } else if(which === "shop"){ WB.capShopN = x; WB.capShop = "own"; } else { WB.capInstN = x; WB.capInst = "own"; } });
   wbOptions();
 }
+/* v3.4: put back the board this device had before it first synced */
+function kbRestorePreSync(b){
+  var k = (b === "b2" ? B2_KEY : WB_KEY) + "_before_sync", raw = null;
+  try{ raw = localStorage.getItem(k); }catch(e){}
+  if(!raw) return toast("Nothing to restore on this device");
+  if(!confirm("Replace the synced board with the one this device had before syncing? Your other devices will get it too.")) return;
+  var v = JSON.parse(raw);
+  if(b === "b2"){ B2 = v; b2Save(); b2Render(); } else { WB = v; wbSave(); renderWB(); }
+  toast("Restored \u2014 syncing to your other devices");
+}
 function wbSetSplit(on){
   wbCommit(function(){ WB.split = !!on; if(on){ WB.capShop = WB.capShop || "shop90"; WB.capInst = WB.capInst || "inst90"; } });
   wbOptions();
@@ -1705,6 +1723,7 @@ function wbOptions(){
     '<button class="mitem" onclick="wbClearPlan()">Clear the board<small>Sends every piece back to the pool. Keeps blocked days. Undo works.</small></button>' +
     '<button class="mitem danger" onclick="wbResetAll()">Start over<small>Clears pieces, added packages, blocked days and day hours (the Christmas break gets blocked again)</small></button>' +
     '<div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>');
+  (function(){ try{ if(localStorage.getItem(WB_KEY + "_before_sync") || localStorage.getItem(B2_KEY + "_before_sync")) document.getElementById("editBody").insertAdjacentHTML("beforeend", '<div class="mh">Sync</div><div class="fine2">This device had its own board before syncing was turned on. It\'s kept here in case you need it.</div><div class="wbrow">' + (localStorage.getItem(WB_KEY + "_before_sync") ? '<button class="wbtn" onclick="kbRestorePreSync(\'wb\')">Put back this device\'s old War Board</button>' : '') + (localStorage.getItem(B2_KEY + "_before_sync") ? '<button class="wbtn" onclick="kbRestorePreSync(\'b2\')">Put back this device\'s old War Board 2</button>' : '') + '</div>'); }catch(e){} })();
 }
 
 function wbWire(root){
@@ -2657,6 +2676,107 @@ function kbBreakdown(jobId, key){
     '<div class="mrow"><span>' + (j.sheet ? '<a class="mbtn" href="' + esc(j.sheet) + '" target="_blank" rel="noopener" style="text-decoration:none">Open the estimate \u2197</a>' : '<span class="fine2">No estimate sheet linked to this job</span>') + '</span><button class="mbtn" onclick="wbClose()">Close</button></div>';
   wbSheet(h);
 }
+</script>
+
+<script>
+/* ===== v3.4: War Board + War Board 2 synced through Supabase (table kb_boards) =====
+   One row per board per login: {owner, board 'wb'|'b2', data, rev, device, updated_at}, RLS to the
+   signed-in user. The device still keeps its own copy (works offline); every change is pushed
+   about 1.5s later; other devices pull on open, when the app comes back to the front, and every
+   30s while it's open. Last change wins. A device that has never synced always takes the cloud
+   copy first, so a new phone can't wipe the real board with an empty one. */
+var KS = {ready:false, busy:false, err:null, last:0, t:{}, pulling:null};
+var KS_BOARDS = {
+  wb:{get:function(){ return WB; }, set:function(v){ WB = v; WB_HIST = []; WB_FUT = []; }, key:function(){ return WB_KEY; }, redraw:function(){ if(WBV.tab === "wb") renderWB(); }},
+  b2:{get:function(){ return typeof B2 !== "undefined" ? B2 : null; }, set:function(v){ B2 = v; B2_HIST = []; B2_FUT = []; }, key:function(){ return B2_KEY; }, redraw:function(){ if(WBV.tab === "b2") b2Render(); }}
+};
+function ksMeta(b){ try{ return JSON.parse(localStorage.getItem("kb_sync_" + b)) || {rev:0, dirty:false, at:0}; }catch(e){ return {rev:0, dirty:false, at:0}; } }
+function ksSetMeta(b, m){ try{ localStorage.setItem("kb_sync_" + b, JSON.stringify(m)); }catch(e){} }
+function ksDevice(){ var u = navigator.userAgent; return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "Browser"; }
+function ksPill(){
+  var el = document.getElementById("syncPill"); if(!el) return;
+  var dirty = ksMeta("wb").dirty || ksMeta("b2").dirty;
+  if(KS.err){ el.className = "syncp boardonly bad"; el.textContent = "Not synced \u2014 saved on this device"; el.title = KS.err + " \u2014 tap to try again"; }
+  else if(KS.busy || dirty || !KS.ready){ el.className = "syncp boardonly busy"; el.textContent = "Syncing\u2026"; el.title = "Tap to sync now"; }
+  else { el.className = "syncp boardonly ok"; el.textContent = "\u2713 Synced"; el.title = "Same board on all your devices. Last synced " + new Date(KS.last).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+}
+/* a local change: mark it and push shortly */
+function ksDirty(b){
+  var m = ksMeta(b); m.dirty = true; m.at = Date.now(); ksSetMeta(b, m); ksPill();
+  if(!KS.ready) return;               /* the first pull decides what happens to it */
+  clearTimeout(KS.t[b]); KS.t[b] = setTimeout(function(){ ksPush(b); }, 1500);
+}
+async function ksPush(b){
+  var m = ksMeta(b); if(!m.dirty) return;
+  var data = KS_BOARDS[b].get(); if(!data) return;
+  KS.busy = true; ksPill();
+  try{
+    var rev = (m.rev || 0) + 1, at = m.at;
+    var row = {board:b, data:data, rev:rev, device:ksDevice(), updated_at:new Date().toISOString()};
+    if(authState && authState.user_id) row.owner = authState.user_id;
+    await sb("kb_boards?on_conflict=owner,board", {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(row)});
+    var m2 = ksMeta(b); m2.rev = rev; if(m2.at === at) m2.dirty = false; ksSetMeta(b, m2);
+    KS.err = null; KS.last = Date.now();
+    if(m2.dirty){ clearTimeout(KS.t[b]); KS.t[b] = setTimeout(function(){ ksPush(b); }, 1500); }  /* changed again while saving */
+  }catch(e){ KS.err = /Signed out/.test(e.message) ? "Signed out" : "Couldn't reach Supabase"; }
+  KS.busy = false; ksPill();
+}
+/* is someone mid-edit? then don't swap the board under them */
+function ksBusyHere(b){
+  if(document.querySelector(".modal.open")) return true;
+  if(b === "wb" && ((typeof wbDrag !== "undefined" && wbDrag) || (WBV.tab === "wb" && WBV.sel))) return true;
+  if(b === "b2" && ((typeof b2Drag !== "undefined" && b2Drag) || (WBV.tab === "b2" && typeof B2V !== "undefined" && B2V.sel))) return true;
+  return false;
+}
+async function kbSyncNow(manual){
+  if(KS.pulling) return KS.pulling;
+  KS.pulling = (async function(){
+    KS.busy = true; ksPill();
+    try{
+      var rows = await sb("kb_boards?select=board,data,rev,device,updated_at");
+      var by = {}; (rows || []).forEach(function(r){ by[r.board] = r; });
+      var applied = [];
+      Object.keys(KS_BOARDS).forEach(function(b){
+        var m = ksMeta(b), r = by[b];
+        if(!r){ if(KS_BOARDS[b].get()){ m.dirty = true; if(!m.at) m.at = Date.now(); ksSetMeta(b, m); } return; }
+        var remoteNewer = +r.rev > (m.rev || 0);
+        if(!remoteNewer){ return; }                                   /* ours is current (push below if dirty) */
+        var takeRemote = !m.dirty || !m.rev || (Date.parse(r.updated_at) > (m.at || 0));
+        if(takeRemote){
+          if(ksBusyHere(b)){ return; }                                /* try again on the next pull */
+          if(!m.rev){ try{ var mine = localStorage.getItem(KS_BOARDS[b].key()); if(mine && !localStorage.getItem(KS_BOARDS[b].key() + "_before_sync")) localStorage.setItem(KS_BOARDS[b].key() + "_before_sync", mine); }catch(e){} }
+          KS_BOARDS[b].set(r.data);
+          try{ localStorage.setItem(KS_BOARDS[b].key(), JSON.stringify(r.data)); }catch(e){}
+          ksSetMeta(b, {rev:+r.rev, dirty:false, at:0});
+          applied.push(b);
+          KS_BOARDS[b].redraw();
+        } else {
+          m.rev = +r.rev; ksSetMeta(b, m);                            /* ours is newer: push on top */
+        }
+      });
+      KS.ready = true; KS.err = null; KS.last = Date.now();
+      if(applied.length && (KS.seenFirst || manual)) toast("Board updated from your other device");
+      KS.seenFirst = true;
+      for(var b in KS_BOARDS){ if(ksMeta(b).dirty) await ksPush(b); }
+    }catch(e){ KS.err = /Signed out/.test(e.message) ? "Signed out" : "Couldn't reach Supabase"; }
+    KS.busy = false; ksPill(); KS.pulling = null;
+  })();
+  return KS.pulling;
+}
+/* hook the boards' own saves */
+(function(){
+  var w = wbSave; wbSave = function(){ w.apply(this, arguments); ksDirty("wb"); };
+  if(typeof b2Save === "function"){ var x = b2Save; b2Save = function(){ x.apply(this, arguments); ksDirty("b2"); }; }
+})();
+/* first pull once the Kanban data (and so the sign-in) is in */
+(function(){
+  var a = wbAfterData; wbAfterData = function(){ a.apply(this, arguments); if(!KS.started){ KS.started = true; kbSyncNow(); } };
+})();
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && KS.started && Date.now() - KS.last > 5000) kbSyncNow(); });
+window.addEventListener("focus", function(){ if(KS.started && Date.now() - KS.last > 5000) kbSyncNow(); });
+setInterval(function(){ if(KS.started && document.visibilityState === "visible") kbSyncNow(); }, 30000);
+window.addEventListener("online", function(){ if(KS.started) kbSyncNow(); });
+document.addEventListener("DOMContentLoaded", ksPill);
 </script>
 <script>
 /* ===== Kanban zoom (v2.9) =====
