@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.0 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.1 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -130,6 +130,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .wbbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
 .wbhint{color:var(--muted);font-size:13px}
 .wbtn.big2{min-height:48px;font-size:15px;padding:10px 16px;flex:1}
+.mh2{font-size:14px;margin:10px 0 4px}
+.capsrc .wbtn{font-size:13px}
 .wbsp{flex:1}
 .wbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit}
 .wbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -491,7 +493,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.0";
+const VERSION = "v3.1";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -1157,22 +1159,43 @@ function fh(x){ return String(r2(x)); }
 var WBCAP = null;   /* kb_wb_capacity view: Daily Log 30-day avg + install/shop day averages */
 function wbCapSrc(){ return WB.capSrc || (WB.capLinked === false ? "own" : "log"); }
 function wbLogAvg(){ return WBCAP && n(WBCAP.avg_prod_per_weekday) > 0 ? r2(n(WBCAP.avg_prod_per_weekday)) : null; }
-function wbCap(){
-  var src = wbCapSrc();
-  if(src === "own") return WB.cap || 5.5;
-  if(src === "kanban") return Math.max(1, r2(hpd()));
-  return wbLogAvg() || Math.max(1, r2(hpd()));
+/* Hours/day sources (v3.1): "log" Daily Log 30-day avg · "kanban" planning day · "own" WB.cap ·
+   "shop90" / "inst90" / "mixed90" your average shop / install / mixed day over 90 days.
+   With WB.split on, shop work plans at WB.capShop and install work at WB.capInst (same sources,
+   or "own" numbers WB.capShopN / WB.capInstN). */
+var WB_CAPSRC = {log:"Daily Log 30-day average", kanban:"Kanban planning day", shop90:"Average shop day (90 days)", inst90:"Average install day (90 days)", mixed90:"Average mixed day (90 days)", own:"My own number"};
+function wbCapVal(src, own){
+  var v = null;
+  if(src === "own") v = n(own) > 0 ? n(own) : 5.5;
+  else if(src === "kanban") v = r2(hpd());
+  else if(src === "log") v = wbLogAvg();
+  else if(WBCAP){ var k = {shop90:"shop_day_avg_90d", inst90:"install_day_avg_90d", mixed90:"mixed_day_avg_90d"}[src]; if(k && n(WBCAP[k]) > 0) v = r2(n(WBCAP[k])); }
+  return v || wbLogAvg() || Math.max(1, r2(hpd()));
+}
+function wbCap(){ return wbCapVal(wbCapSrc(), WB.cap); }
+/* hours/day for a kind of work; without the split both kinds use wbCap() */
+function wbCapKind(kind){
+  if(!WB.split) return wbCap();
+  return kind === "install" ? wbCapVal(WB.capInst || "inst90", WB.capInstN) : wbCapVal(WB.capShop || "shop90", WB.capShopN);
 }
 function wbLoadCap(){
   if(WBCAP) return;
   sb("kb_wb_capacity?select=*").then(function(r){ WBCAP = (r && r[0]) || {}; wbAfterData(); }).catch(function(){ WBCAP = {}; });
 }
-function baseCap(s){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : wbCap(); }
+function baseCap(s, kind){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : wbCapKind(kind || wbDayKind(s)); }
+/* which kind sets a day's hours: the tighter of the kinds planned on it (shop if empty) */
+var WB_DAYKINDS = {};
+function wbDayKind(d){
+  var k = WB_DAYKINDS[d];
+  if(!k || !WB.split) return "shop";
+  if(k.install && k.shop) return wbCapKind("install") <= wbCapKind("shop") ? "install" : "shop";
+  return k.install ? "install" : "shop";
+}
 function wbMeets(){ if(!WB.meetings) WB.meetings = []; return WB.meetings; }
 function wbMeetsOn(d){ return wbMeets().filter(function(m){ return m.day === d; }); }
 function wbMeetHrs(d){ return wbMeetsOn(d).reduce(function(a, m){ return a + (+m.hours || 0); }, 0); }
 /* meetings take their hours out of that day's productive time */
-function dayCap(s){ return WB.blocked[s] ? 0 : Math.max(0, r2(baseCap(s) - wbMeetHrs(s))); }
+function dayCap(s, kind){ return WB.blocked[s] ? 0 : Math.max(0, r2(baseCap(s, kind) - wbMeetHrs(s))); }
 
 /* ---------- work packages, from the Kanban ---------- */
 function wbPackages(){
@@ -1245,7 +1268,14 @@ function spread(p){
    and spills into the next open days, so a full day pushes later work along instead of
    going over. Manual: every piece spreads on its own and overlaps show as overbooked. */
 function wbAllocate(pieces){
-  var auto = WB.auto !== false, used = {};
+  var auto = WB.auto !== false, used = {}, kinds = {};
+  WB_DAYKINDS = kinds;
+  /* a piece may use a day up to the tighter of its own kind's hours and those already there */
+  function capFor(d, kind){
+    var c = dayCap(d, kind), k = kinds[d];
+    if(k && WB.split){ if(k.install) c = Math.min(c, dayCap(d, "install")); if(k.shop) c = Math.min(c, dayCap(d, "shop")); }
+    return c;
+  }
   function fixed(p){ return p.status === "locked" || p.status === "confirmed"; }
   var order = pieces.slice().sort(function(a, b){
     var la = fixed(a) ? 0 : 1, lb = fixed(b) ? 0 : 1;
@@ -1258,14 +1288,16 @@ function wbAllocate(pieces){
     while(left > 0.004 && guard < 500){
       guard++;
       if(dWk(d)){
-        var c = dayCap(d), clash = false;
-        if(c <= 0 && fixed(p) && WB.blocked[d]){ c = baseCap(d) || wbCap(); clash = true; }
+        var kd = p.kind === "install" ? "install" : "shop";
+        var c = capFor(d, kd), clash = false;
+        if(c <= 0 && fixed(p) && WB.blocked[d]){ c = baseCap(d, kd) || wbCapKind(kd); clash = true; }
         var free = (auto && !fixed(p)) ? Math.max(0, c - (used[d] || 0)) : c;
         if(free > 0.004){
           var t = Math.min(free, left);
           if(left - t > 0.004 && left - t < 0.25) t = left;   /* finish a <15-min tail today instead of a sliver card */
           segs.push({d:d, h:t, clash:clash});
           used[d] = (used[d] || 0) + t; left -= t;
+          (kinds[d] || (kinds[d] = {}))[kd] = true;
         }
       }
       d = dAdd(d, 1);
@@ -1555,7 +1587,7 @@ function renderWB(){
       '<button onclick="wbCancelSel()">Cancel</button></span></div>';
   }
   var legend = '<div class="legend"><span><i class="lg shop"></i>Shop</span><span><i class="lg install"></i>Install</span><span><i class="lg meeting"></i>Meeting</span><span><i class="lg off"></i>Unavailable</span>' +
-    '<span class="lgmode">' + (auto ? 'Auto-fill on' : 'Manual: overlaps allowed') + ' \u00b7 ' + fh(wbCap()) + ' h/day' + (phone ? ' \u00b7 <a href="#" onclick="wbMode();return false">' + (mode === "week" ? 'show 6 weeks' : 'zoom to 1 week') + '</a>' : '') + '</span></div>';
+    '<span class="lgmode">' + (auto ? 'Auto-fill on' : 'Manual: overlaps allowed') + ' \u00b7 ' + (WB.split ? 'shop ' + fh(wbCapKind("shop")) + ' / install ' + fh(wbCapKind("install")) : fh(wbCap())) + ' h/day' + (phone ? ' \u00b7 <a href="#" onclick="wbMode();return false">' + (mode === "week" ? 'show 6 weeks' : 'zoom to 1 week') + '</a>' : '') + '</span></div>';
   el.innerHTML = wbSummary(C) + bar + banner + legend +
     '<div class="wbmain' + (WBV.sel ? " selmode" : "") + (WBV.block ? " blockmode" : "") + '">' + wbPool(C) + wbCalendar(C) + '</div>' +
     '<div class="wbfoot">Sandbox: plans stay on this device and change nothing in the Kanban, the time tracker or any calendar. Striped = tentative, solid = confirmed, lock = locked.</div>';
@@ -1584,6 +1616,35 @@ function wbNav(k){
 function wbSetWeeks(v){ WB.weeks = Math.max(1, Math.min(12, parseInt(v, 10) || 6)); wbSave(); renderWB(); }
 function wbSetCap(v){ var x = n(v); if(x <= 0) return renderWB(); wbCommit(function(){ WB.cap = r2(x); WB.capSrc = "own"; }); }
 function wbCapFrom(src){ wbCommit(function(){ WB.capSrc = src; if(src === "own" && !WB.cap) WB.cap = 5.5; }); }
+/* one row of tappable sources for "all", "shop" or "install" work */
+function wbCapPicker(which, title, cur, own){
+  var opts = which === "all" ? ["log", "kanban", "shop90", "inst90", "mixed90", "own"] : ["shop90", "inst90", "mixed90", "log", "kanban", "own"];
+  var h = '<div class="mh2">' + title + ': <b>' + fh(wbCapVal(cur, own)) + ' h/day</b></div><div class="wbrow capsrc">';
+  opts.forEach(function(o){
+    if(/90$/.test(o) && !(WBCAP && WBCAP.shop_day_avg_90d)) return;
+    var v = o === "own" ? "" : ' (' + fh(wbCapVal(o)) + 'h)';
+    h += '<button class="wbtn' + (cur === o ? ' on' : '') + '" onclick="wbPickCap(\'' + which + '\',\'' + o + '\')">' + WB_CAPSRC[o] + v + '</button>';
+  });
+  if(cur === "own") h += '<input type="number" step="0.25" min="0.5" max="12" value="' + (n(own) > 0 ? n(own) : 5.5) + '" onchange="wbPickOwn(\'' + which + '\',this.value)" style="max-width:100px">';
+  return h + '</div>';
+}
+function wbPickCap(which, src){
+  wbCommit(function(){
+    if(which === "all"){ WB.capSrc = src; if(src === "own" && !WB.cap) WB.cap = 5.5; }
+    else if(which === "shop") WB.capShop = src;
+    else WB.capInst = src;
+  });
+  wbOptions();
+}
+function wbPickOwn(which, v){
+  var x = r2(n(v)); if(x <= 0) return;
+  wbCommit(function(){ if(which === "all"){ WB.cap = x; WB.capSrc = "own"; } else if(which === "shop"){ WB.capShopN = x; WB.capShop = "own"; } else { WB.capInstN = x; WB.capInst = "own"; } });
+  wbOptions();
+}
+function wbSetSplit(on){
+  wbCommit(function(){ WB.split = !!on; if(on){ WB.capShop = WB.capShop || "shop90"; WB.capInst = WB.capInst || "inst90"; } });
+  wbOptions();
+}
 function wbSetAuto(on){ wbCommit(function(){ WB.auto = on; }); }
 function wbOptions(){
   var auto = WB.auto !== false;
@@ -1594,17 +1655,14 @@ function wbOptions(){
     '<div class="fine2">' + (auto ? 'Work fills the free hours left on a day, then carries on into the next open days, so days never go over. Locked work keeps its days and everything else flows around it.'
       : 'Work sits exactly where you drop it, even if that day goes over. Overbooked days turn red.') + '</div>' +
     '<div class="mh">Productive hours per day</div><div class="wbrow">' +
-    '<button class="wbtn' + (wbCapSrc() === "log" ? ' on' : '') + '" onclick="wbCapFrom(\'log\');wbOptions()">Daily Log 30-day average (' + (wbLogAvg() ? fh(wbLogAvg()) + 'h' : '\u2026') + ')</button>' +
-    '<button class="wbtn' + (wbCapSrc() === "kanban" ? ' on' : '') + '" onclick="wbCapFrom(\'kanban\');wbOptions()">Kanban planning day (' + fh(r2(hpd())) + 'h)</button>' +
-    '<button class="wbtn' + (wbCapSrc() === "own" ? ' on' : '') + '" onclick="wbCapFrom(\'own\');wbOptions()">My own number</button>' +
-    (wbCapSrc() === "own" ? '<input type="number" step="0.25" min="0.5" max="12" value="' + (WB.cap || 5.5) + '" onchange="wbSetCap(this.value);wbOptions()">' : '') + '</div>' +
+    '<button class="wbtn' + (!WB.split ? ' on' : '') + '" onclick="wbSetSplit(false)">Same for all work</button>' +
+    '<button class="wbtn' + (WB.split ? ' on' : '') + '" onclick="wbSetSplit(true)">Shop and install separately</button></div>' +
+    (WB.split ? wbCapPicker("shop", "Shop work", WB.capShop || "shop90", WB.capShopN) + wbCapPicker("install", "Install work", WB.capInst || "inst90", WB.capInstN) +
+      '<div class="fine2">Shop cards fill a day up to the shop hours, install cards up to the install hours. When both are on the same day, the lower number is the limit.</div>'
+      : wbCapPicker("all", "All work", wbCapSrc(), WB.cap)) +
     '<div class="fine2">Daily Log average = your Shop + Production hours over the last 30 days \u00f7 the weekdays in them' +
     (WBCAP && WBCAP.prod_hrs_30d ? ' (' + fh(n(WBCAP.prod_hrs_30d)) + 'h \u00f7 ' + WBCAP.weekdays_30d + ')' : '') + ', the same number as the Daily Log\'s Avg Prod Hrs/Day. Weekend hours count toward it. Tap a date on the board to change a single day.</div>' +
-    (WBCAP && WBCAP.shop_day_avg_90d ? '<div class="mh">Your average day, last 90 days</div><div class="wbinfo">' +
-      '<div><span>Shop days</span><b>' + fh(n(WBCAP.shop_day_avg_90d)) + ' h</b><span>' + WBCAP.shop_days_90d + ' days</span></div>' +
-      '<div><span>Install days</span><b>' + fh(n(WBCAP.install_day_avg_90d)) + ' h</b><span>' + WBCAP.install_days_90d + ' days</span></div>' +
-      '<div><span>Mixed days</span><b>' + fh(n(WBCAP.mixed_day_avg_90d)) + ' h</b><span>' + WBCAP.mixed_days_90d + ' days</span></div></div>' +
-      '<div class="fine2">Shop + Production hours on weekdays you worked. A day counts as install or shop when 60%+ of its hours were that phase.</div>' : '') +
+    (WBCAP && WBCAP.shop_day_avg_90d ? '<div class="fine2">Average shop / install / mixed day = Shop + Production hours on weekdays you worked in the last 90 days (' + WBCAP.shop_days_90d + ' shop, ' + WBCAP.install_days_90d + ' install, ' + WBCAP.mixed_days_90d + ' mixed days). A day counts as install or shop when 60%+ of its hours were that phase.</div>' : '') +
     '<div class="mh">What moves and what doesn\'t</div><div class="fine2 rules">' +
     '<b>Locked</b> and <b>Confirmed</b> work keeps its days. Nothing pushes it.<br>' +
     '<b>Tentative</b> work (striped) takes the free hours that are left, in date order. On the same day, whatever was placed first keeps it.<br>' +
