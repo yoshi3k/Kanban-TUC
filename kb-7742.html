@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.5 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.6 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -112,6 +112,32 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .status{position:fixed;bottom:12px;right:12px;background:var(--navy);color:#fff;padding:8px 12px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
 .status.show{opacity:.95}
 .loading{padding:60px;text-align:center;color:var(--muted);font-size:16px}
+
+/* ===== Install dates (v3.6) ===== */
+#instbar{padding:10px 14px 0;max-width:1480px}
+#instbar:empty{display:none}
+.b2mode #instbar{display:none}
+.insrow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.insc{border:1px solid var(--line);border-left:5px solid #9aa8ba;border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;padding:7px 12px;cursor:pointer;min-height:48px}
+.insc b{display:block;font-size:14px;font-weight:800}
+.insc span{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.insc.short{border-left-color:var(--red)} .insc.short span{color:var(--red);font-weight:700}
+.insc.tight{border-left-color:#e8890c} .insc.tight span{color:#b45309;font-weight:700}
+.insc.ok{border-left-color:#1f9d55}
+.insc.add{border-left-width:1px;font-weight:700;font-size:14px}
+[data-theme="dark"] .insc.short span,[data-theme="dark"] .insl.short{color:#ff8a8f}
+[data-theme="dark"] .insc.tight span,[data-theme="dark"] .insl.tight{color:#f5b041}
+.insl{font-size:12.5px;font-weight:700;margin-top:3px;color:var(--muted);cursor:pointer}
+.insl.short{color:var(--red)} .insl.tight{color:#b45309}
+.insv{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:16px;font-weight:700;background:var(--soft);border-left:5px solid #9aa8ba}
+.insv.short{border-left-color:var(--red)} .insv.tight{border-left-color:#e8890c} .insv.ok{border-left-color:#1f9d55}
+.insm{width:100%;border-collapse:collapse;font-size:14.5px}
+.insm td{padding:6px 0;border-bottom:1px solid var(--line)} .insm td:last-child{text-align:right;white-space:nowrap}
+.insm tr.t td{font-weight:800;border-bottom:0}
+.mbox input[type=date],.insn{padding:10px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--soft);color:var(--ink);min-height:44px}
+.insn{width:110px}
+.chip.insd{background:#dff3e6;border-left-color:#1f9d55;cursor:pointer}
+.chip.insd.tight{background:#fde8c8;border-left-color:#e8890c} .chip.insd.short{background:#f9d3d6;border-left-color:var(--red)}
 
 /* ===== Tabs + War Board ===== */
 .tabsbar{display:flex;gap:4px;padding:10px 14px 0;border-bottom:2px solid var(--navy)}
@@ -478,6 +504,7 @@ body.kbz{touch-action:pan-x pan-y}
     </div>
   </div>
   <div class="tabsbar noprint"><button data-tab="kanban" class="on" onclick="setTab('kanban')">Kanban</button><button data-tab="wb" onclick="setTab('wb')">War Board</button><button data-tab="b2" onclick="setTab('b2')">War Board 2</button><span class="kzc kbonly"><button onclick="kzStep(-1)" title="Smaller">−</button><b id="kzPct" onclick="kzSet(1)" title="Back to 100%">100%</b><button onclick="kzStep(1)" title="Bigger">+</button><button class="kzfit" id="kzFit" onclick="kzSet('fit')" title="Fit the whole board to the window">Fit</button></span><span id="syncPill" class="syncp boardonly" onclick="kbSyncNow(true)" title="Tap to sync now"></span></div>
+  <div id="instbar" class="noprint"></div>
   <div id="content"><div class="loading">Loading jobs from the time tracker…</div></div>
   <div id="wb" class="noprint" style="display:none"></div>
   <div id="b2" class="noprint" style="display:none"></div>
@@ -511,7 +538,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.5";
+const VERSION = "v3.6";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -694,7 +721,7 @@ async function buildSnapshot(){
     board:JOBS.map(function(j){
       var stages = {};
       SHOP.concat(INST).forEach(function(c){ var s=j.stages[c.key]; stages[c.key]={est:s.est, logged:s.act, left:rem(j,c.key), done:isDone(j,c.key)}; });
-      return {id:j.id, name:j.name, hidden:!!j.hidden, stages:stages};
+      return {id:j.id, name:j.name, hidden:!!j.hidden, install_date:j.install||null, stages:stages};
     })
   };
 }
@@ -804,7 +831,7 @@ function taskEst(t){
   return {est:stored, qty:null, rate:null, fixed:false, none:none};
 }
 function buildJob(j, m, tasks, i){
-  const job = {id:j.id, name:j.name, color:COLORS[i%COLORS.length], stages:{}, flags:[], other:{shop:0,install:0}, sheet:(m.sheet_url||"").trim()};
+  const job = {id:j.id, name:j.name, color:COLORS[i%COLORS.length], stages:{}, flags:[], other:{shop:0,install:0}, sheet:(m.sheet_url||"").trim(), install:m.install_date||null};
   [...SHOP,...INST].forEach(c=>job.stages[c.key]={est:0, act:0, hasEst:false, tasksDone:0, tasksTotal:0, tasks:[]});
   const metaBucketed = SHOP.concat(INST).some(c=>m[c.key+"_hrs_est"]!==null && m[c.key+"_hrs_est"]!==undefined);
   const instBucketed = tasks.some(t=>t.phase==="install" && INST.some(c=>c.label.toLowerCase()===String(t.task_name).trim().toLowerCase()));
@@ -877,6 +904,7 @@ function render(){
       <div class="jn">${esc(j.name)}</div>
       <div class="jh">Shop ${jobShop(j)?f2(jobShop(j))+" h":"–"} &nbsp;|&nbsp; Install ${jobInst(j)?f2(jobInst(j))+" h":"–"}</div>
       ${j.sheet?`<a class="jest noprint" href="${esc(j.sheet)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open this job's estimate in Google Sheets">Open estimate ↗</a>`:""}
+      ${typeof insLine==="function"?insLine(j):""}
       ${(shown(j,"shop_drawing")&&!isDone(j,"shop_drawing"))?`<div class="jgate">⏳ Shop drawings not approved</div>`:""}
       ${(fl=>fl.length?`<div class="jflag">${fl.map(esc).join(" · ")}</div>`:"")(j.flags.filter(f=>!(f.startsWith("no install")&&jobInst(j)>0)))}
     </div>`).join("");
@@ -1091,6 +1119,7 @@ async function copyToAI(){
   });
   const st=vis.reduce((a,j)=>a+jobShop(j),0), it=vis.reduce((a,j)=>a+jobInst(j),0);
   t += `\nTOTALS: Shop ${f2(st)} h (${(st/H).toFixed(1)} d) | Install ${f2(it)} h (${(it/H).toFixed(1)} d) | Days to block out ${((st+it)/H).toFixed(1)} = ${((st+it)/H/5).toFixed(1)} weeks Mon–Fri; if nothing else gets in the way, done ~${finishDate((st+it)/H)}\nCapacity: crew avg ${crewAvg().toFixed(2)} h/day over last 30 days, planned at ${loadPct()}% load = ${H.toFixed(2)} h per planning day\n`;
+  if(typeof insText==="function") t += insText();
   t += `\nIGNORE EVERYTHING ABOVE — CONTEXT ONLY\nUsing this snapshot:\n1. Which stage is the bottleneck across all jobs right now?\n2. Suggest an order to run these jobs through the shop and onto install.\n3. Which estimates look off compared to what's been logged?\n4. Roughly when could each job be installed, starting Monday?\n5. Anything I'm likely forgetting?`;
   flash(document.getElementById("aiBtn"), (await copyText(t))?"Copied ✓":"Copy failed");
 }
@@ -1222,7 +1251,7 @@ function wbCapKind(kind){
 }
 function wbLoadCap(){
   if(WBCAP) return;
-  sb("kb_wb_capacity?select=*").then(function(r){ WBCAP = (r && r[0]) || {}; wbAfterData(); }).catch(function(){ WBCAP = {}; });
+  sb("kb_wb_capacity?select=*").then(function(r){ WBCAP = (r && r[0]) || {}; if(JOBS.length) render(); }).catch(function(){ WBCAP = {}; });
 }
 function baseCap(s, kind){ if(!dWk(s)) return 0; var o = WB.dayCap[s]; return (o !== undefined && o !== null) ? o : wbCapKind(kind || wbDayKind(s)); }
 /* which kind sets a day's hours: the tighter of the kinds planned on it (shop if empty) */
@@ -1568,9 +1597,9 @@ function dayHtml(d, C){
     if(gi[k] === undefined){ gi[k] = groups.length; groups.push([]); }
     groups[gi[k]].push(s);
   });
-  var meets = wbMeetsOn(d);
-  var mhtml = meets.map(function(m){ return '<div class="chip meeting' + (+m.hours ? '' : ' flag') + '" data-meet="' + m.id + '" title="' + esc(m.label + (+m.hours ? ' · ' + fh(m.hours) + 'h' : '')) + '">' + esc(m.label || "Meeting") + (+m.hours && !wbIsPhone() ? ' <span class="cx">' + fh(m.hours) + 'h</span>' : '') + '</div>'; }).join("");
-  var max = Math.max(1, (wbIsPhone() ? 3 : 4) - meets.length);
+  var meets = wbMeetsOn(d), insd = typeof insOn === "function" ? insOn(d) : [];
+  var mhtml = insd.map(function(x){ return '<div class="chip insd ' + x.lv + '" data-insd="' + x.id + '" title="Install date: ' + esc(x.name) + '">' + esc(wbIsPhone() ? wbTiny(x.short) : x.short + ' install') + '</div>'; }).join("") + meets.map(function(m){ return '<div class="chip meeting' + (+m.hours ? '' : ' flag') + '" data-meet="' + m.id + '" title="' + esc(m.label + (+m.hours ? ' · ' + fh(m.hours) + 'h' : '')) + '">' + esc(m.label || "Meeting") + (+m.hours && !wbIsPhone() ? ' <span class="cx">' + fh(m.hours) + 'h</span>' : '') + '</div>'; }).join("");
+  var max = Math.max(1, (wbIsPhone() ? 3 : 4) - meets.length - insd.length);
   var body = groups.slice(0, groups.length > max ? max - 1 : max).map(function(g){
     if(g.length === 1) return chipHtml(g[0]);
     var p = g[0].p, dim = WBV.focus && p.job !== WBV.focus, hrs = g.reduce(function(a, s){ return a + s.h; }, 0);
@@ -1765,6 +1794,7 @@ function wbWire(root){
     }
     var pkg = t.closest("[data-pkg]"); if(pkg){ WBV.sel = {type:"pkg", key:pkg.dataset.pkg}; return renderWB(); }
     var chip = t.closest("[data-piece]"); if(chip){ WBV.sel = {type:"piece", id:+chip.dataset.piece}; return renderWB(); }
+    var ind = t.closest("[data-insd]"); if(ind) return insSheet(ind.dataset.insd);
     var mt = t.closest("[data-meet]"); if(mt) return wbMeetSheet(+mt.dataset.meet);
     var head = t.closest("[data-dhead]"); if(head) return wbDaySheet(head.dataset.dhead);
     if(day) return wbDaySheet(day.dataset.day);      /* tap anywhere on a day: meeting / day off / hours */
@@ -2783,6 +2813,180 @@ window.addEventListener("focus", function(){ if(KS.started && Date.now() - KS.la
 setInterval(function(){ if(KS.started && document.visibilityState === "visible") kbSyncNow(); }, 30000);
 window.addEventListener("online", function(){ if(KS.started) kbSyncNow(); });
 document.addEventListener("DOMContentLoaded", ksPill);
+</script>
+<script>
+/* ===== v3.6: will the shop work be done before the install? =====
+   One install date per job: tuc_jobs_meta.install_date, the same one the Daily Log uses. With no
+   date typed, the first install work placed on the War Board counts as the date.
+   insSim() walks the working days from today. Jobs already being installed go first, then each
+   booked install takes its days from its date, then shop work fills what's left, nearest date
+   first. Work placed on the War Board for jobs with no date takes its days too, which is how a
+   small job eats into a booked one. Hours a day, days off and meetings are the War Board's. */
+var INS_LAST = null;
+function insStarted(j){ return INST.some(function(c){ return j.stages[c.key].act > 0.01 || isDone(j, c.key); }); }
+function insMine(p, id){ var k = id + "|"; return p.parts ? p.parts.some(function(x){ return x.pkg.indexOf(k) === 0; }) : String(p.pkg || "").indexOf(k) === 0; }
+function insBoardDate(j){
+  var t = wbToday(), b = null;
+  WB.pieces.forEach(function(p){ if(p._gone || p.kind !== "install" || !insMine(p, j.id) || !p._segs || !p._segs.length) return; var d = p._segs[0].d; if(d >= t && (!b || d < b)) b = d; });
+  return b;
+}
+function insJobs(){
+  return JOBS.filter(function(j){ return !j.hidden && jobShop(j) + jobInst(j) > 0.01; }).map(function(j){
+    var t = wbToday(), bd = insBoardDate(j), passed = !!j.install && j.install < t, typed = j.install && !passed ? j.install : null;
+    return {id:j.id, name:j.name, short:wbShort(j.name), shop:jobShop(j), inst:jobInst(j), started:insStarted(j), date:typed || bd, board:!typed && !!bd, boardDate:bd, passed:passed ? j.install : null};
+  });
+}
+function insSim(items, C){
+  var t = wbToday(), cs = wbCapKind("shop"), ci = wbCapKind("install"), free = {}, log = [], out = {};
+  function f(d){ if(free[d] === undefined) free[d] = dWk(d) ? Math.min(1, dayCap(d, "shop") / cs) : 0; return free[d]; }
+  function take(x, kind, need, from, before){
+    var d = from, g = 0;
+    while(need > 0.0005 && g++ < 400 && (!before || d < before)){
+      var k = Math.min(need, f(d));
+      if(k > 0){ free[d] -= k; need -= k; log.push({id:x.id, name:x.name, kind:kind, d:d, k:k}); }
+      d = dAdd(d, 1);
+    }
+    return Math.max(0, need);
+  }
+  var ids = {}; items.forEach(function(x){ if(x.date || x.started) ids[x.id] = 1; });
+  if(C) Object.keys(C.days).forEach(function(d){ if(d < t) return; C.days[d].segs.forEach(function(s){
+    var own = items.find(function(x){ return ids[x.id] && insMine(s.p, x.id); }); if(own) return;
+    var k = Math.min(f(d), s.h / (s.p.kind === "install" ? ci : cs)); if(k > 0){ free[d] -= k; log.push({id:"b" + s.p.job, name:s.p.job || "Other work", kind:s.p.kind === "install" ? "install" : "shop", d:d, k:k}); }
+  }); });
+  var st = items.filter(function(x){ return x.started; }), dt = items.filter(function(x){ return !x.started && x.date; }).sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  st.forEach(function(x){ take(x, "shop", x.shop / cs, t); take(x, "install", x.inst / ci, t); });
+  dt.forEach(function(x){ take(x, "install", x.inst / ci, x.date); });
+  dt.forEach(function(x){
+    var s = take(x, "shop", x.shop / cs, t, x.date) * cs, sp = 0, cap = 0, d = t;
+    while(d < x.date){ sp += f(d); cap += dWk(d) ? Math.min(1, dayCap(d, "shop") / cs) : 0; d = dAdd(d, 1); }
+    out[x.id] = {short:r2(s), spare:r2(sp * cs), cap:r2(cap * cs), days:cap};
+    if(s > 0.01) take(x, "shop", s / cs, x.date);   /* late work still has to get done, and it pushes the next job */
+  });
+  return {r:out, log:log, cs:cs};
+}
+function insLv(r, x){ return !r ? "" : r.short > 0.5 ? "short" : x.shop > 0.01 && r.spare < wbCapKind("shop") ? "tight" : "ok"; }
+function insAll(){ var C = wbCompute(), I = insJobs(), S = insSim(I, C); return {C:C, I:I, S:S}; }
+/* first working day this job could start installing without leaving it, or any booked job, shorter than now */
+function insEarliest(x, A){
+  var rest = A.I.filter(function(y){ return y.id !== x.id; }), base = insSim(rest, A.C).r, d = wbToday();
+  for(var g = 0; g < 260; g++){
+    d = dAdd(d, 1); if(!dWk(d) || dayCap(d, "install") <= 0) continue;
+    var t = Object.assign({}, x, {date:d}), s = insSim(rest.concat([t]), A.C).r;
+    if(s[x.id].short <= 0.5 && Object.keys(base).every(function(k){ return s[k].short <= base[k].short + 0.5; })) return d;
+  }
+  return null;
+}
+function insMsg(x, r){
+  if(x.started) return "Installing, " + f1(x.shop) + " h of shop work left";
+  if(!x.date) return "No install date";
+  var l = insLv(r, x);
+  return dShort(x.date) + (l === "short" ? ", " + f1(r.short) + " h short" : x.shop <= 0.01 ? ", shop work done" : ", fits with " + f1(r.spare) + " h to spare");
+}
+function insLine(j){
+  if(!WB || !INS_LAST) return "";
+  var x = INS_LAST.I.find(function(y){ return y.id === j.id; }); if(!x || (x.started && x.shop <= 0.5)) return "";
+  var lv = x.started ? "short" : insLv(INS_LAST.S.r[x.id], x);
+  return '<div class="insl ' + lv + '" onclick="event.stopPropagation();insSheet(\'' + j.id + '\')">' + (x.started ? "" : x.date ? "Install " : "") + esc(insMsg(x, INS_LAST.S.r[x.id])) + '</div>';
+}
+function insOn(d){
+  if(!INS_LAST) return [];
+  return INS_LAST.I.filter(function(x){ return x.date === d && !x.board && !x.started; }).map(function(x){ return {id:x.id, name:x.name, short:x.short, lv:insLv(INS_LAST.S.r[x.id], x)}; });
+}
+function insText(){
+  var A = insAll(); if(!A.I.length) return "";
+  return "\nINSTALL DATES (shop work must be done first, " + fh(A.S.cs) + " shop h/day)\n" + A.I.map(function(x){ return "  " + x.name + ": " + insMsg(x, A.S.r[x.id]); }).join("\n") + "\n";
+}
+function insBar(){
+  var el = document.getElementById("instbar"); if(!el || !WB || !JOBS.length) return;
+  wbLoadCap();
+  var was = INS_LAST, A = insAll(); INS_LAST = A;
+  var list = A.I.filter(function(x){ return x.started ? x.shop > 0.5 : x.date; }).sort(function(a, b){ return a.started !== b.started ? (a.started ? -1 : 1) : a.date < b.date ? -1 : 1; });
+  var none = A.I.filter(function(x){ return !x.started && !x.date; }), nh = none.reduce(function(a, x){ return a + x.shop; }, 0);
+  el.innerHTML = '<div class="insrow">' + list.map(function(x){
+    return '<button class="insc ' + (x.started ? "short" : insLv(A.S.r[x.id], x)) + '" onclick="insSheet(\'' + x.id + '\')"><b>' + esc(x.short) + '</b><span>' + esc(insMsg(x, A.S.r[x.id])) + '</span></button>'; }).join("") +
+    (none.length ? '<button class="insc" onclick="insNone()"><b>No install date</b><span>' + none.length + ' job' + (none.length > 1 ? 's' : '') + ', ' + f1(nh) + ' shop h not counted</span></button>' : '') +
+    '<button class="insc add" onclick="insNew()">Can I book a job?</button></div>';
+  /* say so when something you just did pushed a booked job past its date */
+  if(was && WBCAP && was.ready){ A.I.forEach(function(x){ var a = was.S.r[x.id], b = A.S.r[x.id], w = was.I.find(function(y){ return y.id === x.id; }); if(a && b && w && w.date === x.date && a.short <= 0.5 && b.short > 0.5) toast(x.short + " is now " + f1(b.short) + " h short for " + dShort(x.date)); }); }
+  A.ready = !!WBCAP && KS.ready;
+}
+/* ---- one job ---- */
+function insMath(x, S){
+  var by = {}, ord = [];
+  S.log.forEach(function(l){ if(l.id === x.id || l.d >= x.date) return; var k = l.name + "|" + l.kind; if(!by[k]){ by[k] = 0; ord.push(k); } by[k] += l.k * S.cs; });
+  /* shop work for later installs isn't in the way */
+  var later = {}; S.items.forEach(function(y){ if(!y.started && y.date && y.date > x.date) later[y.name + "|shop"] = 1; });
+  var r = S.r[x.id];
+  var dy = function(h){ return f1(h / S.cs) + ' d'; };
+  return '<table class="insm"><tr><td>Working days before then</td><td>' + dy(r.cap) + '</td></tr>' +
+    ord.filter(function(k){ return !later[k] && by[k] / S.cs > 0.05; }).map(function(k){ var q = k.split("|"); return '<tr><td>' + esc(q[0]) + ', ' + q[1] + '</td><td>\u2212' + dy(by[k]) + '</td></tr>'; }).join("") +
+    '<tr><td>This job\'s shop work, ' + f1(x.shop) + ' h</td><td>\u2212' + dy(x.shop) + '</td></tr>' +
+    '<tr class="t"><td>' + (r.short > 0.5 ? 'Short' : 'Left over') + '</td><td>' + dy(r.short > 0.5 ? r.short : r.spare) + '</td></tr></table>';
+}
+function insCheck(x, A){
+  if(!x.date) return '<div class="insv">Pick a date to see if it fits.</div>';
+  if(x.date <= wbToday()) return '<div class="insv short">Pick a day after today.</div>';
+  var rest = A.I.filter(function(y){ return y.id !== x.id; }), items = rest.concat([x]), S = insSim(items, A.C), b = insSim(rest, A.C).r, r = S.r[x.id], lv = insLv(r, x); S.items = items;
+  var hurt = rest.filter(function(y){ return S.r[y.id] && S.r[y.id].short > b[y.id].short + 0.5; });
+  return '<div class="insv ' + (hurt.length ? "short" : lv) + '">' + (lv === "short" ? 'You\'d be ' + f1(r.short) + ' shop hours short.' : lv === "tight" ? 'It fits, but with only ' + f1(r.spare) + ' h to spare.' : 'It fits, with ' + f1(r.spare) + ' h to spare.') +
+    (dWk(x.date) ? '' : ' That\'s a weekend.') + '</div>' + hurt.map(function(y){ return '<div class="fine2 warn">It would leave ' + esc(y.name) + ' ' + f1(S.r[y.id].short) + ' h short for ' + dShort(y.date) + '.</div>'; }).join("") + insMath(x, S);
+}
+var INSX = null;
+function insShow(){
+  var i = document.getElementById("insD"); INSX.x.date = i && /^\d{4}-\d\d-\d\d$/.test(i.value) ? i.value : null; INSX.x.board = false;
+  document.getElementById("insR").innerHTML = insCheck(INSX.x, INSX.A);
+}
+function insUse(d){ document.getElementById("insD").value = d; insShow(); }
+function insSheet(id){
+  var A = insAll(), x = A.I.find(function(y){ return y.id === id; }); if(!x) return;
+  var fromBoard = x.board;
+  if(x.started){
+    return wbSheet('<h2>' + esc(x.name) + '</h2><div class="insv ' + (x.shop > 0.5 ? "short" : "ok") + '">The install has started' + (x.shop > 0.5 ? ' with ' + f1(x.shop) + ' h of shop work left.' : '.') + '</div><div class="fine2">' + SHOP.filter(function(c){ return rem(JOBS.find(function(j){ return j.id === id; }), c.key) > 0.01; }).map(function(c){ return c.label + ' ' + f1(rem(JOBS.find(function(j){ return j.id === id; }), c.key)) + ' h'; }).join(" \u00b7 ") + '</div><div class="fine2" style="margin-top:8px">If that work is finished, tick those stages on the Kanban. It\'s taking shop time away from your other jobs here until you do.</div><div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>');
+  }
+  INSX = {x:Object.assign({}, x), A:A}; var e = insEarliest(x, A), had = JOBS.find(function(j){ return j.id === id; }).install;
+  wbSheet('<h2>' + esc(x.name) + '</h2><div class="fine2">' + f1(x.shop) + ' h of shop work left, then ' + f1(x.inst) + ' h of install</div>' +
+    '<div class="mh">Install starts</div><div class="wbrow"><input type="date" id="insD" value="' + (x.date || "") + '" oninput="insShow()">' + (e ? '<button class="wbtn" onclick="insUse(\'' + e + '\')">Earliest that fits: ' + dShort(e) + '</button>' : '') + '</div>' +
+    (x.passed ? '<div class="fine2 warn">The saved date, ' + dShort(x.passed) + ', has passed.</div>' : '') +
+    (fromBoard ? '<div class="fine2">This date comes from your War Board. Save it to make it the booked date.</div>' : x.boardDate && x.boardDate !== x.date ? '<div class="fine2">Your War Board has the install starting ' + dShort(x.boardDate) + '.</div>' : '') +
+    '<div id="insR">' + insCheck(INSX.x, A) + '</div><div class="fine2" style="margin-top:8px">Uses ' + fh(A.S.cs) + ' shop hours a day from War Board options, and skips your days off. If someone else is doing a stage, set its hours left to 0 on the Kanban. The Daily Log uses the same install date.</div>' +
+    '<div class="mrow"><span>' + (had ? '<button class="mbtn" onclick="insSave(\'' + id + '\',true)">Clear date</button>' : '') + '</span><span><button class="mbtn" onclick="wbClose()">Cancel</button> <button class="mbtn ok" onclick="insSave(\'' + id + '\')">Save date</button></span></div>');
+}
+async function insSave(id, clear){
+  var j = JOBS.find(function(x){ return x.id === id; }), d = clear ? null : document.getElementById("insD").value;
+  if(!clear && !/^\d{4}-\d\d-\d\d$/.test(d)) return toast("Pick a date first");
+  wbClose();
+  try{
+    var r = await sb("tuc_jobs_meta?job_id=eq." + encodeURIComponent(id), {method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({install_date:d})});
+    if(!r || !r.length) await sb("tuc_jobs_meta", {method:"POST", headers:{Prefer:"return=minimal"}, body:JSON.stringify({job_id:id, job_name:j.name, install_date:d})});
+    j.install = d; render(); toast(d ? "Install date saved: " + dShort(d) : "Install date cleared");
+  }catch(e){ toast("Couldn't save the date"); }
+}
+/* ---- jobs with no date, and a job you're about to promise ---- */
+function insNone(){
+  var A = insAll();
+  wbSheet('<h2>No install date</h2><div class="fine2">These hours aren\'t in the check until the job has a date, or you place it on the War Board.</div>' +
+    A.I.filter(function(x){ return !x.started && !x.date; }).map(function(x){ return '<div class="ni" style="cursor:pointer" onclick="insSheet(\'' + x.id + '\')"><span>' + esc(x.name) + '<br><small class="fine2">' + f1(x.shop) + ' h shop, ' + f1(x.inst) + ' h install</small></span><b>Set date</b></div>'; }).join("") +
+    '<div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>');
+}
+function insNew(){
+  wbSheet('<h2>Can I book a job?</h2><div class="fine2">For a job you haven\'t promised a date for yet. Take the hours from the estimate. Nothing here is saved.</div>' +
+    '<div class="mh">Shop hours</div><input class="insn" id="insS" type="number" min="0" step="1" inputmode="decimal" oninput="insTry()"><div class="mh">Install hours</div><input class="insn" id="insI" type="number" min="0" step="1" inputmode="decimal" oninput="insTry()">' +
+    '<div class="mh">Date they want</div><div class="wbrow"><input type="date" id="insD" oninput="insTry()"><span id="insE"></span></div><div id="insR"></div><div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>');
+}
+function insTry(){
+  var A = insAll(), d = document.getElementById("insD").value, x = {id:"new", name:"New job", short:"New job", shop:Math.max(0, n(document.getElementById("insS").value)), inst:Math.max(0, n(document.getElementById("insI").value)), date:d || null};
+  INSX = {x:x, A:A};
+  if(x.shop + x.inst <= 0){ document.getElementById("insE").innerHTML = ""; document.getElementById("insR").innerHTML = ""; return; }
+  var e = insEarliest(x, A);
+  document.getElementById("insE").innerHTML = e ? '<button class="wbtn" onclick="document.getElementById(\'insD\').value=\'' + e + '\';insTry()">Earliest that fits: ' + dShort(e) + '</button>' : '<span class="fine2">Nothing fits in the next year.</span>';
+  document.getElementById("insR").innerHTML = insCheck(x, A);
+}
+/* recalculated whenever the jobs or the War Board are redrawn */
+(function(){
+  var r = render; render = function(){ insBar(); return r.apply(this, arguments); };
+  var w = renderWB; renderWB = function(){ insBar(); return w.apply(this, arguments); };
+  var g = KS_BOARDS.wb.redraw; KS_BOARDS.wb.redraw = function(){ if(WBV.tab === "kanban" && JOBS.length) render(); g(); };
+})();
 </script>
 <script>
 /* ===== Kanban zoom (v2.9) =====
