@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-7742 v3.6 · Production Kanban · The Upper Cabinet</title>
+<title>KB-7742 v3.7 · Production Kanban · The Upper Cabinet</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kanban">
 <meta name="theme-color" content="#0f2a4d">
@@ -538,7 +538,7 @@ body.kbz{touch-action:pan-x pan-y}
 <script>
 const SB_URL = "https://uvzgmtcuvalhforgldqd.supabase.co";
 const SB_KEY = "sb_publishable_zjsQdGCXsyz7KxfASbDPMQ_itWixah0";
-const VERSION = "v3.6";
+const VERSION = "v3.7";
 
 const SHOP = [
   {key:"shop_drawing", label:"Shop Drawing"},
@@ -2827,7 +2827,7 @@ function insStarted(j){ return INST.some(function(c){ return j.stages[c.key].act
 function insMine(p, id){ var k = id + "|"; return p.parts ? p.parts.some(function(x){ return x.pkg.indexOf(k) === 0; }) : String(p.pkg || "").indexOf(k) === 0; }
 function insBoardDate(j){
   var t = wbToday(), b = null;
-  WB.pieces.forEach(function(p){ if(p._gone || p.kind !== "install" || !insMine(p, j.id) || !p._segs || !p._segs.length) return; var d = p._segs[0].d; if(d >= t && (!b || d < b)) b = d; });
+  WB.pieces.forEach(function(p){ if(p._gone || p.notInst || p.kind !== "install" || !insMine(p, j.id) || !p._segs || !p._segs.length) return; var d = p._segs[0].d; if(d >= t && (!b || d < b)) b = d; });
   return b;
 }
 function insJobs(){
@@ -2943,11 +2943,12 @@ function insSheet(id){
   if(x.started){
     return wbSheet('<h2>' + esc(x.name) + '</h2><div class="insv ' + (x.shop > 0.5 ? "short" : "ok") + '">The install has started' + (x.shop > 0.5 ? ' with ' + f1(x.shop) + ' h of shop work left.' : '.') + '</div><div class="fine2">' + SHOP.filter(function(c){ return rem(JOBS.find(function(j){ return j.id === id; }), c.key) > 0.01; }).map(function(c){ return c.label + ' ' + f1(rem(JOBS.find(function(j){ return j.id === id; }), c.key)) + ' h'; }).join(" \u00b7 ") + '</div><div class="fine2" style="margin-top:8px">If that work is finished, tick those stages on the Kanban. It\'s taking shop time away from your other jobs here until you do.</div><div class="mrow"><span></span><button class="mbtn" onclick="wbClose()">Close</button></div>');
   }
-  INSX = {x:Object.assign({}, x), A:A}; var e = insEarliest(x, A), had = JOBS.find(function(j){ return j.id === id; }).install;
+  INSX = {x:Object.assign({}, x), A:A, x0:x.date}; var flagged = WB.pieces.filter(function(p){ return p.notInst && !p._gone && insMine(p, id); }); var e = insEarliest(x, A), had = JOBS.find(function(j){ return j.id === id; }).install;
   wbSheet('<h2>' + esc(x.name) + '</h2><div class="fine2">' + f1(x.shop) + ' h of shop work left, then ' + f1(x.inst) + ' h of install</div>' +
     '<div class="mh">Install starts</div><div class="wbrow"><input type="date" id="insD" value="' + (x.date || "") + '" oninput="insShow()">' + (e ? '<button class="wbtn" onclick="insUse(\'' + e + '\')">Earliest that fits: ' + dShort(e) + '</button>' : '') + '</div>' +
     (x.passed ? '<div class="fine2 warn">The saved date, ' + dShort(x.passed) + ', has passed.</div>' : '') +
-    (fromBoard ? '<div class="fine2">This date comes from your War Board. Save it to make it the booked date.</div>' : x.boardDate && x.boardDate !== x.date ? '<div class="fine2">Your War Board has the install starting ' + dShort(x.boardDate) + '.</div>' : '') +
+    (fromBoard ? '<div class="fine2">This date comes from your War Board. Save it to make it the booked date.</div><div class="wbrow" style="margin-top:6px"><button class="wbtn" onclick="insNot(\'' + id + '\', true)">That\'s only a demo or a visit</button></div>' : x.boardDate && x.boardDate !== x.date ? '<div class="fine2">Your War Board has the install starting ' + dShort(x.boardDate) + '.</div>' : '') +
+    (flagged.length ? '<div class="fine2">' + flagged.map(function(p){ return dShort(p._segs && p._segs.length ? p._segs[0].d : p.start); }).join(", ") + ' is down as a demo or visit, so it isn\'t the install date. <a href="#" onclick="insNot(\'' + id + '\', false);return false">Undo that</a></div>' : '') +
     '<div id="insR">' + insCheck(INSX.x, A) + '</div><div class="fine2" style="margin-top:8px">Uses ' + fh(A.S.cs) + ' shop hours a day from War Board options, and skips your days off. If someone else is doing a stage, set its hours left to 0 on the Kanban. The Daily Log uses the same install date.</div>' +
     '<div class="mrow"><span>' + (had ? '<button class="mbtn" onclick="insSave(\'' + id + '\',true)">Clear date</button>' : '') + '</span><span><button class="mbtn" onclick="wbClose()">Cancel</button> <button class="mbtn ok" onclick="insSave(\'' + id + '\')">Save date</button></span></div>');
 }
@@ -2980,6 +2981,14 @@ function insTry(){
   var e = insEarliest(x, A);
   document.getElementById("insE").innerHTML = e ? '<button class="wbtn" onclick="document.getElementById(\'insD\').value=\'' + e + '\';insTry()">Earliest that fits: ' + dShort(e) + '</button>' : '<span class="fine2">Nothing fits in the next year.</span>';
   document.getElementById("insR").innerHTML = insCheck(x, A);
+}
+/* a demo or a site visit placed on the War Board: it takes its day, but the shop work isn't due by then */
+function insNot(id, on){
+  var t = wbToday();
+  wbClose();
+  wbCommit(function(){ WB.pieces.forEach(function(p){ if(p._gone || p.kind !== "install" || !insMine(p, id)) return;
+    if(on){ if(p._segs && p._segs.length && p._segs[0].d === INSX.x0) p.notInst = 1; } else delete p.notInst; }); });
+  render(); insSheet(id);
 }
 /* recalculated whenever the jobs or the War Board are redrawn */
 (function(){
